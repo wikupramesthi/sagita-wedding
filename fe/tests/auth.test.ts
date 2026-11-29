@@ -101,7 +101,7 @@ describe("state anonim (belum login)", () => {
 	});
 
 	it("menampilkan tombol Google di modal", async () => {
-		const res = await request(app).get("/");
+		const res = await request(app).get("/?lang=en");
 		expect(res.text).toContain('id="googleLoginBtn"');
 		expect(res.text).toContain("Let’s plan your wedding");
 	});
@@ -142,7 +142,7 @@ describe("state login", () => {
 	});
 
 	it("modal menampilkan state login, bukan tombol Google", async () => {
-		const res = await request(app).get("/").set("Cookie", SESSION);
+		const res = await request(app).get("/?lang=en").set("Cookie", SESSION);
 		expect(res.text).toContain("Welcome back");
 		expect(res.text).not.toContain('id="googleLoginBtn"');
 		expect(res.text).toContain('href="/venues"');
@@ -379,14 +379,14 @@ describe("fallback i18n per-key", () => {
 		expect(res.text).toContain("Sign out");
 	});
 
-	it("locale tak didukung jatuh ke en", async () => {
+	it("locale tak didukung jatuh ke bahasa default Indonesia", async () => {
 		setSession(USER);
 		for (const loc of ["ja", "ko", "zh", "fr"]) {
 			const res = await request(app)
 				.get("/")
 				.set("Cookie", `${SESSION}; locale=${loc}`);
-			expect(res.text, `locale ${loc}`).toContain("Welcome back");
-			expect(res.text, `locale ${loc}`).toContain("Signed in as");
+			expect(res.text, `locale ${loc}`).toContain("Selamat datang kembali");
+			expect(res.text, `locale ${loc}`).toContain("Masuk sebagai");
 		}
 	});
 });

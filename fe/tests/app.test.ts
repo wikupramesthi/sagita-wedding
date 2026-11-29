@@ -543,7 +543,7 @@ describe("POST /api/newsletter", () => {
 
 describe("pagination dari meta backend", () => {
 	it("/packages memakai totalPages dari backend, bukan hardcode", async () => {
-		const res = await request(app).get("/packages");
+		const res = await request(app).get("/packages?lang=en");
 		expect(res.status).toBe(200);
 		// mock: last_page = 3, current_page = 1 -> nav harus tampil
 		expect(res.text).toContain('aria-label="Pagination"');
@@ -728,7 +728,7 @@ describe("pageScript wiring", () => {
 	});
 
 	it("halaman vendor menggunakan satu batch dengan kategori untuk filter frontend", async () => {
-		const res = await request(app).get("/vendors");
+		const res = await request(app).get("/vendors?lang=en");
 		expect(res.status).toBe(200);
 		expect(getPageBatch).toHaveBeenCalledTimes(1);
 		expect(getPageBatch).toHaveBeenCalledWith("vendors", undefined);
@@ -748,7 +748,7 @@ describe("pageScript wiring", () => {
 	});
 
 	it("form konsultasi mandiri tidak merender header atau footer global", async () => {
-		const res = await request(app).get("/formulir-konsultasi");
+		const res = await request(app).get("/formulir-konsultasi?lang=en");
 		expect(res.status).toBe(200);
 		expect(res.text).toContain(
 			"<title>Wedding Planning Consultation | Sagita Wedding Planner</title>",
@@ -1146,7 +1146,7 @@ describe("pageScript wiring", () => {
 	it("beranda menampilkan pesan kosong setelah API mengembalikan daftar kosong", async () => {
 		homeVenues = [];
 
-		const res = await request(app).get("/");
+		const res = await request(app).get("/?lang=en");
 		expect(res.status).toBe(200);
 		expect(res.text).toContain("Contact our team and we’ll help you explore");
 		expect(res.text).not.toContain("home-venue-skeleton");
@@ -1296,6 +1296,13 @@ describe("pageScript wiring", () => {
 		expect(res.text).toContain("radial-gradient");
 	});
 
+	it("beranda memakai bahasa Indonesia secara default", async () => {
+		const res = await request(app).get("/");
+		expect(res.status).toBe(200);
+		expect(res.text).toMatch(/<html lang="id"[^>]*>/);
+		expect(res.text).toMatch(/<link rel="canonical" href="https?:\/\/[^"]+\/"/);
+	});
+
 	it("versi bahasa pada URL memiliki canonical dan hreflang yang dapat dirayapi", async () => {
 		const res = await request(app).get("/?lang=id");
 		expect(res.status).toBe(200);
@@ -1308,9 +1315,10 @@ describe("pageScript wiring", () => {
 		const canonical = res.text.match(
 			/<link rel="canonical" href="([^"]+)"/,
 		)?.[1];
-		expect(canonical).toMatch(/\/\?lang=id$/);
+		expect(canonical).toMatch(/\/$/);
 		expect(res.text).toContain(`hreflang="id" href="${canonical}"`);
-		expect(res.text).toMatch(/hreflang="en" href="[^"]+\/"/);
+		expect(res.text).toContain(`hreflang="x-default" href="${canonical}"`);
+		expect(res.text).toMatch(/hreflang="en" href="[^"]+\/\?lang=en"/);
 		const structuredData = res.text.match(
 			/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/,
 		)?.[1];
@@ -1329,12 +1337,19 @@ describe("pageScript wiring", () => {
 
 		const cookieLocale = await request(app).get("/").set("Cookie", "locale=id");
 		expect(cookieLocale.text).toMatch(
-			/<link rel="canonical" href="https?:\/\/[^"]+\/\?lang=id"/,
+			/<link rel="canonical" href="https?:\/\/[^"]+\/"/,
+		);
+
+		const english = await request(app).get("/?lang=en");
+		expect(english.text).toMatch(/<html lang="en"[^>]*>/);
+		expect(english.text).toContain('hreflang="en" href="');
+		expect(english.text).toMatch(
+			/<link rel="canonical" href="https?:\/\/[^"]+\/\?lang=en"/,
 		);
 	});
 
 	it("direktori venue menggunakan data batch dan tautan peta", async () => {
-		const res = await request(app).get("/venues");
+		const res = await request(app).get("/venues?lang=en");
 		expect(res.status).toBe(200);
 		expect(getPageBatch).toHaveBeenCalledWith("venues", undefined);
 		expect(res.text).toContain("Venue Uji");
@@ -1448,14 +1463,52 @@ describe("pageScript wiring", () => {
 		);
 		expect(response.text).not.toContain("PENDEKATAN SAGITA");
 		expect(response.text).not.toContain("THE SAGITA APPROACH");
+		expect(response.text).not.toContain("DENGAN PENUH PERHATIAN");
+		expect(response.text).not.toContain("Perhatian pada hal yang penting");
+	});
+
+	it("halaman About menampilkan testimoni setelah panduan pemesanan", async () => {
+		homeTestimonials = [
+			{
+				nama: "Alya & Raka",
+				jabatan: "Pernikahan di Jakarta",
+				foto: null,
+				isi_testimoni: "Persiapan terasa tenang dan setiap detail terjaga.",
+			},
+		];
+
+		const response = await request(app).get("/about?lang=id");
+		expect(response.status).toBe(200);
+		expect(response.text).toContain("CERITA PERNIKAHAN");
+		expect(response.text).toContain("Alya &amp; Raka");
+		expect(response.text).toContain("Persiapan terasa tenang");
+
+		const guidePosition = response.text.indexOf('id="booking-guide"');
+		const testimonialPosition = response.text.indexOf(
+			"home-testimonials-section",
+		);
+		const closingPosition = response.text.indexOf(
+			"Langkah pertama dimulai di sini",
+		);
+		expect(guidePosition).toBeGreaterThanOrEqual(0);
+		expect(testimonialPosition).toBeGreaterThan(guidePosition);
+		expect(closingPosition).toBeGreaterThan(testimonialPosition);
 	});
 
 	it("halaman About menampilkan layanan wedding planner dan SEO yang sesuai", async () => {
-		const response = await request(app).get("/about");
+		const response = await request(app).get("/about?lang=en");
 		expect(response.status).toBe(200);
 		expect(response.text).toContain("About Sagita Wedding Planner");
 		expect(response.text).not.toContain('data-hero-overlay="true"');
-		expect(response.text).toContain("Vendor coordination");
+		expect(response.text).not.toContain("Wedding planner benefits");
+		expect(response.text).not.toContain("Vendor coordination");
+		expect(response.text).toContain("The Sagita Wedding journey");
+		expect(response.text).toContain("The journey begins");
+		expect(response.text).toContain("2021");
+		expect(response.text).toContain("2023");
+		expect(response.text).toContain("2025");
+		expect(response.text).toContain("Now");
+		expect(response.text).not.toContain(">2026<");
 		expect(response.text).toContain(
 			"<title>About Sagita Wedding Planner | Wedding Organizer</title>",
 		);
@@ -1477,12 +1530,29 @@ describe("pageScript wiring", () => {
 		expect(indonesianResponse.text).toContain(
 			"<title>Tentang Sagita Wedding Planner | Wedding Organizer</title>",
 		);
+		expect(indonesianResponse.text).toContain("Perjalanan Sagita Wedding");
+		expect(indonesianResponse.text).toContain("Awal perjalanan");
+		expect(indonesianResponse.text).not.toContain("Mengenal cerita Anda");
 		expect(indonesianResponse.text).toContain(
 			'name="description" content="Kenali Sagita Wedding Planner, wedding organizer yang membantu menyusun konsep, anggaran, vendor, dan koordinasi hari pernikahan sesuai cerita Anda."',
 		);
-		expect(indonesianResponse.text).toContain("Koordinasi vendor");
-		expect(indonesianResponse.text).toContain("Keunggulan Wedding Organizer");
+		expect(indonesianResponse.text).toContain("Panduan Pemesanan");
+		expect(indonesianResponse.text).toContain("Yang Perlu Anda Ketahui");
+		expect(indonesianResponse.text).toContain("Rencanakan acara");
+		const bookingGuidePosition =
+			indonesianResponse.text.indexOf('id="booking-guide"');
+		const closingPosition = indonesianResponse.text.indexOf(
+			"Langkah pertama dimulai di sini",
+		);
+		expect(bookingGuidePosition).toBeGreaterThanOrEqual(0);
+		expect(closingPosition).toBeGreaterThan(bookingGuidePosition);
+		expect(indonesianResponse.text).not.toContain("Koordinasi vendor");
+		expect(indonesianResponse.text).not.toContain(
+			"Keunggulan Wedding Organizer",
+		);
 		expect(indonesianResponse.text).not.toContain("PENDEKATAN SAGITA");
+		expect(response.text).toContain("Booking Guide");
+		expect(response.text).toContain("Before Booking");
 
 		const oldUrl = await request(app).get("/art-of-living");
 		expect(oldUrl.status).toBe(404);

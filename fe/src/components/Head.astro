@@ -1,4 +1,6 @@
 ---
+import { DEFAULT_LOCALE } from "../lib/config/locales.js";
+
 interface Props {
 	title?: string;
 	metaDescription?: string;
@@ -64,7 +66,7 @@ const canonical = currentUrl || siteUrl;
 const usesPinyonScript =
 	currentPath === "/portofolio" || currentPath.endsWith("/portofolio/");
 const languageUrl = (code: string) =>
-	`${siteUrl}${currentPath}${code === "en" ? "" : `?lang=${encodeURIComponent(code)}`}`;
+	`${siteUrl}${currentPath}${code === DEFAULT_LOCALE ? "" : `?lang=${encodeURIComponent(code)}`}`;
 const absoluteUrl = (value: unknown, fallback = "") => {
 	const text = String(value || "").trim();
 	if (!text) return fallback;
@@ -218,7 +220,7 @@ const styleVersion = `${assetV}-unified-public-theme-v7`;
 {heroPreload && (
 	<link rel="preload" as="image" href={heroPreload} fetchpriority="high" />
 )}
-<link rel="alternate" hreflang="x-default" href={languageUrl("en")} />
+<link rel="alternate" hreflang="x-default" href={languageUrl(DEFAULT_LOCALE)} />
 {langCodes.map((code) => <link rel="alternate" hreflang={code} href={languageUrl(code)} />)}
 
 <meta property="og:type" content={ogType} />

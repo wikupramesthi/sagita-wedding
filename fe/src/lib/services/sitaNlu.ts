@@ -271,7 +271,7 @@ function tokenMatches(queryToken: string, candidateToken: string): boolean {
 	if (queryVariants.some((query) => candidateVariants.includes(query))) {
 		return true;
 	}
-	if (queryToken.length >= 4 && candidateToken.length >= 4) {
+	if (queryToken.length >= 5 && candidateToken.length >= 5) {
 		return (
 			Math.abs(queryToken.length - candidateToken.length) <= 1 &&
 			withinEditDistance(queryToken, candidateToken, 1)

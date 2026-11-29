@@ -107,7 +107,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
 		}
 	}
 
-	const site = await resolveSite();
+	const [site, user] = await Promise.all([
+		resolveSite(),
+		resolveUser(request.headers.get("cookie") ?? undefined),
+	]);
 	locals.site = site;
 	locals.nav = sagitaData.nav;
 	locals.languages = LANGUAGE_OPTIONS;
@@ -122,7 +125,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 	locals.currentUrl = `${env.SITE_URL}${pathname}${lang === DEFAULT_LOCALE ? "" : `?lang=${lang}`}`;
 	locals.siteUrl = env.SITE_URL;
 	locals.assetV = env.ASSET_V;
-	locals.user = await resolveUser(request.headers.get("cookie") ?? undefined);
+	locals.user = user;
 	locals.title = site.metaTitle || `${site.name} — ${site.tagline}`;
 	locals.seo = {
 		description: site.metaDescription || site.description,

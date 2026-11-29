@@ -122,7 +122,10 @@ async function buildLocals(
 		: isLocale(cookieLang)
 			? cookieLang
 			: DEFAULT_LOCALE;
-	const site = await resolveSite();
+	const [site, user] = await Promise.all([
+		resolveSite(),
+		resolveUser(cookieHeader || undefined),
+	]);
 	return {
 		lang,
 		dateLocale: lang === "id" ? "id-ID" : "en-US",
@@ -141,7 +144,7 @@ async function buildLocals(
 		currentUrl: `${env.SITE_URL}${url.pathname}${lang === DEFAULT_LOCALE ? "" : `?lang=${lang}`}`,
 		siteUrl: env.SITE_URL,
 		assetV: env.ASSET_V,
-		user: await resolveUser(cookieHeader || undefined),
+		user,
 		title: site.metaTitle || `${site.name} — ${site.tagline}`,
 		seo: {
 			description: site.metaDescription || site.description,

@@ -960,3 +960,134 @@ describe("Sita explicit intents", () => {
 		).toBeGreaterThan(Date.now());
 	});
 });
+
+describe("Sita routing regressions", () => {
+	const dataset = {
+		packages: [
+			{
+				name: "Paket Mawar",
+				slug: "paket-mawar",
+				description: "Dekorasi klasik.",
+				guest_capacity: "2.000 tamu",
+				options: [{ final_price: 50_000_000 }],
+			},
+			{
+				name: "Paket Melati",
+				slug: "paket-melati",
+				description: "Dekorasi modern.",
+				guest_capacity: "300 tamu",
+				options: [{ final_price: 20_000_000 }],
+			},
+		],
+		venues: [
+			{
+				name: "Gedung Jakarta",
+				slug: "gedung-jakarta",
+				address: "Jakarta Selatan",
+				excerpt: "Venue pernikahan dalam ruangan.",
+			},
+			{
+				name: "Gedung Bandung",
+				slug: "gedung-bandung",
+				address: "Bandung",
+				excerpt: "Venue pernikahan dengan taman.",
+			},
+		],
+		vendors: [
+			{
+				name: "Vendor Dekor Mawar",
+				biografi: "Dekorasi pernikahan.",
+				vendors_categories: [{ name: "Dekorasi" }],
+			},
+		],
+		faqs: [],
+	};
+
+	beforeEach(() => {
+		getPageBatchMock.mockReset();
+		fetchSitaDateAvailabilityMock.mockReset();
+		getPageBatchMock.mockResolvedValue(dataset);
+	});
+
+	it("keeps a venue question that mentions admin on the venue topic", async () => {
+		const result = await answerSitaQuestion(
+			"Hubungi admin untuk venue Jakarta",
+			"id",
+		);
+
+		expect(result.cards.map((card) => card.title)).toEqual(["Gedung Jakarta"]);
+		expect(result.answer).not.toContain("pilih tombol");
+	});
+
+	it("does not treat a venue listing as a date availability question", async () => {
+		const result = await answerSitaQuestion("Venue apa yang tersedia?", "id");
+
+		expect(result.clarify).toBeUndefined();
+		expect(result.answer).toContain("venue yang tercatat");
+		expect(fetchSitaDateAvailabilityMock).not.toHaveBeenCalled();
+	});
+
+	it("does not treat a package budget question as a date availability question", async () => {
+		const result = await answerSitaQuestion(
+			"Paket yang tersedia budget 50 juta",
+			"id",
+		);
+
+		expect(result.clarify).toBeUndefined();
+		expect(result.cards.map((card) => card.title)).toEqual([
+			"Paket Melati",
+			"Paket Mawar",
+		]);
+		expect(fetchSitaDateAvailabilityMock).not.toHaveBeenCalled();
+	});
+
+	it("does not treat a vendor registration phrase as the booking process", async () => {
+		const result = await answerSitaQuestion("Daftar vendor dekorasi", "id");
+
+		expect(result.answer).not.toContain("Proses pemesanan dimulai");
+		expect(result.cards.map((card) => card.title)).toEqual([
+			"Vendor Dekor Mawar",
+		]);
+	});
+
+	it("keeps a venue schedule question on the venue topic", async () => {
+		const result = await answerSitaQuestion("Jadwal venue Jakarta", "id");
+
+		expect(result.clarify).toBeUndefined();
+		expect(result.cards.map((card) => card.title)).toEqual(["Gedung Jakarta"]);
+		expect(fetchSitaDateAvailabilityMock).not.toHaveBeenCalled();
+	});
+
+	it("does not answer a venue question with business hours", async () => {
+		const result = await answerSitaQuestion("Apakah venue tutup?", "id");
+
+		expect(result.answer).not.toContain("Jam operasional");
+		expect(result.answer).not.toContain("setiap hari");
+		expect(result.answer).toContain("venue");
+	});
+
+	it("does not answer an everyday venue question with business hours", async () => {
+		const result = await answerSitaQuestion(
+			"Venue yang tersedia setiap hari?",
+			"id",
+		);
+
+		expect(result.answer).not.toContain("Jam operasional");
+		expect(result.answer).not.toContain("setiap hari");
+		expect(result.answer).toContain("venue");
+	});
+
+	it("understands formatted guest counts in package filters", async () => {
+		const result = await answerSitaQuestion("Paket untuk 2.000 tamu", "id");
+
+		expect(result.cards.map((card) => card.title)).toEqual(["Paket Mawar"]);
+		expect(result.answer).toContain("2.000 tamu");
+	});
+
+	it("answers a direct English opening-hours question", async () => {
+		const result = await answerSitaQuestion("When are you open?", "en");
+
+		expect(result.answer).toContain("consultations every day");
+		expect(result.answer).toContain("Specific operating hours");
+	});
+});

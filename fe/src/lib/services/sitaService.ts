@@ -336,7 +336,7 @@ function packageRecords(payload: unknown): PackageRecord[] {
 		if (!item) return [];
 		const description = plainText(item.description);
 		const guestCapacity = plainText(item.guest_capacity);
-		const guestCapacityValues = guestCapacity.match(/\d+/g)?.map(Number) ?? [];
+		const guestCapacityValues = parseCapacityValues(guestCapacity);
 		const options = Array.isArray(item.options)
 			? item.options.flatMap((option) => {
 					const record = asRecord(option);
@@ -532,6 +532,21 @@ function parseLocalizedAmount(value: string): number | null {
 	return Number.isFinite(amount) && amount >= 0 ? amount : null;
 }
 
+function parseCapacityValues(value: string): number[] {
+	return (
+		value
+			.match(/\d[\d.,]*/g)
+			?.map((candidate) => parseLocalizedAmount(candidate))
+			.filter(
+				(amount): amount is number =>
+					amount !== null &&
+					Number.isSafeInteger(amount) &&
+					amount > 0 &&
+					amount <= 100_000,
+			) ?? []
+	);
+}
+
 function withoutGuestCount(message: string): string {
 	return message.replace(/\b\d[\d.,]*\s*(?:tamu|orang|pax|guests?)\b/gi, " ");
 }
@@ -586,11 +601,27 @@ function hasAmbiguousBudget(message: string): boolean {
 }
 
 function requestedGuestCount(message: string): number | null {
-	const match = message.match(/\b(\d{1,6})\s*(?:tamu|orang|pax|guests?)\b/i);
+	const match = message.match(/\b(\d[\d.,]*)\s*(?:tamu|orang|pax|guests?)\b/i);
 	if (!match) return null;
-	const count = Number(match[1]);
-	return Number.isSafeInteger(count) && count > 0 ? count : null;
+	const count = parseLocalizedAmount(match[1]);
+	return count !== null &&
+		Number.isSafeInteger(count) &&
+		count > 0 &&
+		count <= 100_000
+		? count
+		: null;
 }
+
+const AVAILABILITY_QUERY_NOISE = new Set([
+	"available",
+	"availability",
+	"kosong",
+	"ketersediaan",
+	"jadwal",
+	"schedule",
+	"tersedia",
+	"tersedianya",
+]);
 
 const PACKAGE_QUERY_NOISE = new Set([
 	"akad",
@@ -666,6 +697,7 @@ function packageQueryTokens(message: string, aliases?: AliasLookup): string[] {
 	return tokenize(message, aliases).filter(
 		(token) =>
 			!PACKAGE_QUERY_NOISE.has(token) &&
+			!AVAILABILITY_QUERY_NOISE.has(token) &&
 			!matchesAnyTopicTerm(token, ["packages", "venues", "vendors"]) &&
 			!/^\d+$/.test(token) &&
 			!/^(?:rp|idr)\d+$/.test(token),
@@ -831,6 +863,19 @@ function fallback(locale: Locale): SitaAnswer {
 		unanswered: true,
 		confidence: 0.15,
 		suggestions: topicMenuSuggestions(locale),
+	};
+}
+
+function contactAnswer(locale: Locale): SitaAnswer {
+	return {
+		answer:
+			locale === "id"
+				? "Untuk terhubung dengan admin, silakan pilih tombol “Hubungi admin” agar formulir kontak terbuka."
+				: "To reach the team, please select “Contact the team” to open the contact form.",
+		cards: [],
+		offerContact: true,
+		confidence: 0.95,
+		suggestions: [packageContactSuggestion(locale)],
 	};
 }
 
@@ -1037,6 +1082,7 @@ async function answerVendors(
 			token !== "vendor" &&
 			token !== "vendors" &&
 			!PACKAGE_QUERY_NOISE.has(token) &&
+			!AVAILABILITY_QUERY_NOISE.has(token) &&
 			!matchesAnyTopicTerm(token, ["packages", "venues"]) &&
 			!/^\d+$/.test(token),
 	);
@@ -1119,6 +1165,7 @@ async function answerVenues(
 	).filter(
 		(token) =>
 			!PACKAGE_QUERY_NOISE.has(token) &&
+			!AVAILABILITY_QUERY_NOISE.has(token) &&
 			!matchesAnyTopicTerm(token, ["packages", "venues", "vendors"]) &&
 			!/^\d+$/.test(token),
 	);
@@ -1603,9 +1650,10 @@ async function answerFaq(
 async function answerPolicyFaq(
 	message: string,
 	locale: Locale,
+	aliases: AliasLookup,
 	fallback: () => SitaAnswer,
 ): Promise<SitaAnswer> {
-	const answer = await answerFaq(message, locale);
+	const answer = await answerFaq(message, locale, aliases);
 	return answer
 		? {
 				...answer,
@@ -1697,9 +1745,11 @@ const TESTIMONIAL_INTENT =
 const OFFICE_INTENT =
 	/\b(alamat\s+(?:kantor|kami|sagita)|kantor\s+(?:sagita|kami|di\s+mana)|lokasi\s+kantor|office(?:\s+address|\s+location)?|where\s+(?:are\s+you|(?:is|are)\s+(?:your|the)\s+office)|dimana\s+kantor)\b/i;
 const BUSINESS_HOURS_INTENT =
-	/\b(jam(?:\s+operasional)?|operating\s+hours|business\s+hours|opening\s+hours|open(?:ing)?|close(?:d|s)?|buka|tutup)\b/i;
+	/\b(jam(?:\s+(?:operasional|buka|tutup|kerja|pelayanan|berapa))?|operating\s+hours?|business\s+hours?|opening\s+hours?|what\s+time|(?:when|how)\s+(?:are|do)\s+(?:you|sagita)\s+(?:open|close)|kapan\s+(?:buka|tutup|open|close)|(?:buka|tutup|open|closed)\s+(?:jam|pukul|setiap|tiap|dari|sampai|hours)|(?:buka|tutup)\s+setiap\s+hari)\b/i;
 const BOOKING_INTENT =
 	/\b(booking|book(?:ing)?|pemesanan|memesan|reservasi|daftar|mendaftar|cara\s+pesan)\b/i;
+const WEAK_BOOKING_INTENT = /\b(daftar|mendaftar|cara\s+pesan)\b/i;
+const BOOKING_PROCESS_CUE = /\b(cara|bagaimana|proses|langkah|steps?|how)\b/i;
 const DATE_CHANGE_INTENT =
 	/\b(?:cancell?ation|cancel(?:led|ling)?|pembatalan|membatalkan|batal(?:kan)?|refund(?:able)?|pengembalian\s+(?:dana|dp)|reschedule|rescheduling)\b|\b(?:ubah|mengubah|perubahan|ganti|pindah|geser)\b.{0,40}\b(?:tanggal|jadwal|acara|event|date|schedule)\b|\b(?:tanggal|jadwal|acara|event|date|schedule)\b.{0,40}\b(?:diubah|diganti|dipindah|berubah|change|reschedule)\b/i;
 
@@ -1709,33 +1759,42 @@ export async function answerSitaQuestion(
 	context?: SitaChatContext,
 	options?: SitaServiceOptions,
 ): Promise<SitaAnswer> {
-	if (CONTACT_TERMS.test(message)) {
-		return {
-			answer:
-				locale === "id"
-					? "Untuk terhubung dengan admin, silakan pilih tombol “Hubungi admin” agar formulir kontak terbuka."
-					: "To reach the team, please select “Contact the team” to open the contact form.",
-			cards: [],
-			offerContact: true,
-			confidence: 0.95,
-			suggestions: [
-				{
-					label: locale === "id" ? "Hubungi admin" : "Contact the team",
-					action: "contact",
-				},
-			],
-		};
-	}
-
 	const knowledge = await getSitaKnowledge(locale);
+	const aliases = buildAliasLookup(knowledge.aliases);
 	const analysis = detectTopics(message, knowledge.topics);
+	const messageDate = parseEventDate(message);
+	const mentionsDate = /\b(tanggal\w*|tgl|date)\b/i.test(message);
+	const asksAvailability = AVAILABILITY_INTENT.test(message);
+	const bookingIntent =
+		BOOKING_INTENT.test(message) &&
+		(analysis.topics.length === 0 ||
+			!WEAK_BOOKING_INTENT.test(message) ||
+			BOOKING_PROCESS_CUE.test(message));
 
-	const kind = smallTalkKind(message);
+	const kind = smallTalkKind(message, knowledge.topics);
 	if (kind) return smallTalkAnswer(locale, kind);
+
+	const otherIntent =
+		DATE_CHANGE_INTENT.test(message) ||
+		PAYMENT_INTENT.test(message) ||
+		BUSINESS_HOURS_INTENT.test(message) ||
+		bookingIntent ||
+		PROMO_INTENT.test(message) ||
+		TESTIMONIAL_INTENT.test(message) ||
+		OFFICE_INTENT.test(message) ||
+		(asksAvailability && (messageDate !== undefined || mentionsDate)) ||
+		analysis.topics.length > 0 ||
+		(WEDDING_SERVICE_TERMS.test(message) &&
+			!PACKAGE_NAME_TERMS.test(message) &&
+			!VENUE_TERMS.test(message) &&
+			!VENDOR_TERMS.test(message));
+	if (CONTACT_TERMS.test(message) && !otherIntent) {
+		return contactAnswer(locale);
+	}
 
 	if (DATE_CHANGE_INTENT.test(message)) {
 		return finalizeAnswer(
-			await answerPolicyFaq(message, locale, () =>
+			await answerPolicyFaq(message, locale, aliases, () =>
 				answerDateChangePolicy(locale),
 			),
 			0.95,
@@ -1745,7 +1804,9 @@ export async function answerSitaQuestion(
 	}
 	if (PAYMENT_INTENT.test(message)) {
 		return finalizeAnswer(
-			await answerPolicyFaq(message, locale, () => answerPayment(locale)),
+			await answerPolicyFaq(message, locale, aliases, () =>
+				answerPayment(locale),
+			),
 			0.95,
 			analysis,
 			locale,
@@ -1753,15 +1814,17 @@ export async function answerSitaQuestion(
 	}
 	if (BUSINESS_HOURS_INTENT.test(message)) {
 		return finalizeAnswer(
-			await answerPolicyFaq(message, locale, () => answerBusinessHours(locale)),
+			await answerPolicyFaq(message, locale, aliases, () =>
+				answerBusinessHours(locale),
+			),
 			0.95,
 			analysis,
 			locale,
 		);
 	}
-	if (BOOKING_INTENT.test(message)) {
+	if (bookingIntent) {
 		return finalizeAnswer(
-			await answerPolicyFaq(message, locale, () =>
+			await answerPolicyFaq(message, locale, aliases, () =>
 				answerBookingProcess(locale),
 			),
 			0.95,
@@ -1788,10 +1851,10 @@ export async function answerSitaQuestion(
 		);
 	}
 	if (
-		AVAILABILITY_INTENT.test(message) &&
-		(parseEventDate(message) !== undefined ||
-			Boolean(context?.criteria?.eventDate) ||
-			!context?.topic)
+		asksAvailability &&
+		(messageDate !== undefined ||
+			mentionsDate ||
+			(analysis.topics.length === 0 && !context?.topic))
 	) {
 		return finalizeAnswer(
 			await answerAvailability(message, locale, context?.criteria),
@@ -1817,7 +1880,6 @@ export async function answerSitaQuestion(
 		);
 	}
 
-	const aliases = buildAliasLookup(knowledge.aliases);
 	const forcedVendor =
 		hasExplicitVendorCategory(message) &&
 		!PACKAGE_NAME_TERMS.test(message) &&

@@ -170,6 +170,8 @@ import { hashSitaQuestion } from "../telemetry.js";
 			whatsapp: "Lanjut ke WhatsApp",
 			handoff:
 				"Pesan sudah disiapkan. Kirim melalui WhatsApp untuk menghubungi tim Sagita; waktu balasan dapat berbeda.",
+			handoffUnsaved:
+				"Pesan sudah disiapkan, tetapi belum tersimpan otomatis di sistem. Silakan kirim melalui WhatsApp agar tim Sagita menerimanya.",
 			savePackage: "Simpan pilihan",
 			removePackage: "Hapus dari pilihan",
 			shareShortlist: (count: number) => `Bagikan shortlist (${count})`,
@@ -219,6 +221,8 @@ import { hashSitaQuestion } from "../telemetry.js";
 			whatsapp: "Continue to WhatsApp",
 			handoff:
 				"Your message is ready. Send it through WhatsApp to contact the Sagita team; response times may vary.",
+			handoffUnsaved:
+				"Your message is ready, but it could not be saved automatically. Please send it through WhatsApp so the Sagita team receives it.",
 			savePackage: "Save package",
 			removePackage: "Remove from shortlist",
 			shareShortlist: (count: number) => `Share shortlist (${count})`,
@@ -1492,9 +1496,9 @@ import { hashSitaQuestion } from "../telemetry.js";
 		phone: string,
 		message: string,
 		website: string,
-	): Promise<void> {
+	): Promise<boolean> {
 		try {
-			await fetch("/api/sita/leads", {
+			const response = await fetch("/api/sita/leads", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
@@ -1509,8 +1513,9 @@ import { hashSitaQuestion } from "../telemetry.js";
 					website,
 				}),
 			});
+			return response.ok;
 		} catch {
-			return;
+			return false;
 		}
 	}
 
@@ -1541,7 +1546,7 @@ import { hashSitaQuestion } from "../telemetry.js";
 			? `${baseMessage}\n${summary.join("\n")}`
 			: baseMessage;
 
-		await submitSitaLead(name, phone, message, website);
+		const leadSaved = await submitSitaLead(name, phone, message, website);
 
 		try {
 			const destination = new URL(whatsappLink);
@@ -1549,7 +1554,12 @@ import { hashSitaQuestion } from "../telemetry.js";
 				throw new Error("Invalid WhatsApp link protocol");
 			}
 			destination.searchParams.set("text", message);
-			addMessage(copy.sita, copy.handoff, [], destination.toString());
+			addMessage(
+				copy.sita,
+				leadSaved ? copy.handoff : copy.handoffUnsaved,
+				[],
+				destination.toString(),
+			);
 			hideLeadForm();
 		} catch {
 			addMessage(copy.sita, copy.invalidLink);

@@ -94,4 +94,11 @@ describe("Sita local NLU", () => {
 
 		expect(detectTopics("Harga venue", aliases).primary).toBe("venues");
 	});
+
+	it("does not fuzzy-match a greeting to a short dynamic alias", () => {
+		const aliases = { venues: ["hall"] };
+
+		expect(smallTalkKind("Halo", aliases)).toBe("greeting");
+		expect(detectTopics("hall dong", aliases).primary).toBe("venues");
+	});
 });
