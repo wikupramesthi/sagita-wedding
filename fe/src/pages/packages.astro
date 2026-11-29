@@ -1,6 +1,7 @@
 ---
 import HomeFaqSection from "../components/HomeFaqSection.astro";
 import Icon from "../components/Icon.astro";
+import PackagePlanner from "../components/PackagePlanner.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { getHomeFaqs } from "../lib/data/faqContent.js";
 import { getPageBatch } from "../lib/services/batchService.js";
@@ -656,6 +657,11 @@ const packageGuidanceItems = [
 				</div>
 			</div>
 		</section>
+
+		<PackagePlanner
+			lang={lang}
+			whatsappHref={contactLinks.whatsappShortLink}
+		/>
 
 		{
 			packageFaqGroups.length > 0 && (

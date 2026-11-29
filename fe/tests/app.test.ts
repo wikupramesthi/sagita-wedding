@@ -578,6 +578,39 @@ describe("pagination dari meta backend", () => {
 	});
 });
 
+describe("planner konsultasi di halaman paket", () => {
+	it("muncul sebelum FAQ dan mengumpulkan kontak serta rencana pernikahan", async () => {
+		faqPageData = [
+			{
+				uuid: "planner-test-faq",
+				kategori: "Paket & Layanan",
+				question: "Apa isi paket?",
+				answer: "Detail dibahas bersama tim.",
+			},
+		];
+		const res = await request(app).get("/packages?lang=id");
+
+		expect(res.status).toBe(200);
+		const plannerIndex = res.text.indexOf('id="package-planner"');
+		const faqIndex = res.text.indexOf('id="package-faq"');
+		expect(plannerIndex).toBeGreaterThanOrEqual(0);
+		expect(faqIndex).toBeGreaterThan(plannerIndex);
+		expect(res.text).toContain('id="packagePlannerForm"');
+		expect(res.text).toContain("package-planner-aside");
+		expect(res.text).toContain("lg:block");
+		expect(res.text).toContain('name="pasangan"');
+		expect(res.text).toContain('name="wedding_date"');
+		expect(res.text).toContain('name="guests"');
+		expect(res.text).toContain('name="savings"');
+		expect(res.text).toContain('name="email"');
+		expect(res.text).toContain('name="captcha_answer"');
+		expect(res.text).toContain("Berhasil terkirim!");
+		expect(res.text).toContain('<dialog id="packagePlannerSuccess"');
+		expect(res.text).toContain('id="packagePlannerWhatsappConfirm"');
+		expect(res.text).toContain("Lanjut ke WhatsApp");
+	});
+});
+
 /* ------------------------- pageScript wiring ------------------------- */
 
 describe("pageScript wiring", () => {
@@ -1407,6 +1440,14 @@ describe("pageScript wiring", () => {
 		expect(response.text).not.toContain("Pendekatan personal");
 		expect(response.text).not.toContain("Koordinasi menyeluruh");
 		expect(response.text).not.toContain("Dukungan hari-H");
+		expect(response.text).not.toContain(
+			"Biarkan kami menjaga detailnya, agar Anda dapat menyimpan momennya.",
+		);
+		expect(response.text).not.toContain(
+			"Let us take care of the details, so you can hold on to the moments.",
+		);
+		expect(response.text).not.toContain("PENDEKATAN SAGITA");
+		expect(response.text).not.toContain("THE SAGITA APPROACH");
 	});
 
 	it("halaman About menampilkan layanan wedding planner dan SEO yang sesuai", async () => {
@@ -1441,6 +1482,7 @@ describe("pageScript wiring", () => {
 		);
 		expect(indonesianResponse.text).toContain("Koordinasi vendor");
 		expect(indonesianResponse.text).toContain("Keunggulan Wedding Organizer");
+		expect(indonesianResponse.text).not.toContain("PENDEKATAN SAGITA");
 
 		const oldUrl = await request(app).get("/art-of-living");
 		expect(oldUrl.status).toBe(404);

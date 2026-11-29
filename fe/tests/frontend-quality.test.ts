@@ -135,6 +135,12 @@ describe("kualitas frontend", () => {
 		expect(portfolio).not.toContain("selfie check-in");
 	});
 
+	it("section sebar undangan ke tamu dihapus dari portofolio", () => {
+		expect(portfolio).not.toContain('id="sw-tamu"');
+		expect(portfolio).not.toContain('href="#sw-tamu"');
+		expect(portfolio).not.toContain("sw-judul-tamu");
+	});
+
 	it("sidebar detail blog sticky dan tetap turun di bawah konten di mobile", () => {
 		expect(customCss).toContain(".blog-detail-aside");
 		expect(customCss).toContain("position: sticky");

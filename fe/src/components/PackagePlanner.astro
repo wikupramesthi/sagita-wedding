@@ -1,0 +1,968 @@
+---
+interface Props {
+	lang: string;
+	whatsappHref: string;
+}
+
+const { lang, whatsappHref } = Astro.props;
+const english = lang === "en";
+const budgetOptions = english
+	? [
+			"Under IDR 100 million",
+			"IDR 100–250 million",
+			"IDR 250–500 million",
+			"Over IDR 500 million",
+			"Still exploring",
+		]
+	: [
+			"Di bawah Rp100 juta",
+			"Rp100–250 juta",
+			"Rp250–500 juta",
+			"Di atas Rp500 juta",
+			"Masih mencari gambaran",
+		];
+---
+
+<section
+	id="package-planner"
+	class="site-section bg-[#fbf9f5]"
+	aria-labelledby="package-planner-title"
+>
+	<div class="site-container">
+		<h2 id="package-planner-title" class="sr-only">
+			{english ? "Wedding planning with Sagita" : "Planner pernikahan bersama Sagita"}
+		</h2>
+		<div class="grid w-full overflow-hidden rounded-[1.75rem] border border-sand-200 shadow-[0_24px_70px_rgba(54,48,38,0.08)] lg:grid-cols-[0.78fr_1.22fr]">
+			<aside
+				class="package-planner-aside relative hidden overflow-hidden px-6 py-8 text-sand-50 sm:px-8 sm:py-9 lg:block lg:min-h-[42rem] lg:px-9 lg:py-10"
+				aria-labelledby="package-planner-aside-title"
+			>
+				<div class="relative z-10 flex h-full flex-col">
+					<svg
+						viewBox="0 0 40 40"
+						fill="none"
+						aria-hidden="true"
+						class="h-9 w-9 text-gold-light"
+					>
+						<path d="M20 34c-7.5-4-12-9.2-12-15.5C8 13 12 9 17 9c1.3 0 2.4.4 3 1.3.6-.9 1.7-1.3 3-1.3 5 0 9 4 9 9.5C32 24.8 27.5 30 20 34Z" stroke="currentColor" stroke-width="1.2"></path>
+						<path d="M20 31V13m0 12c-3-1.7-5-4.2-5.5-7.5M20 27c3-1.7 5-4.2 5.5-7.5M12 30c2.2-1.3 4.8-1.8 8-1.8s5.8.5 8 1.8" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"></path>
+					</svg>
+
+					<p class="mt-7 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-light">
+						{english ? "A PERSONAL WEDDING CONSULTATION" : "KONSULTASI PERNIKAHAN PERSONAL"}
+					</p>
+					<h2
+						id="package-planner-aside-title"
+						class="mt-3 max-w-sm font-display text-3xl leading-tight sm:text-4xl"
+					>
+						{english ? "A beautiful plan starts" : "Rencana indah dimulai"}
+						{" "}
+						<span class="italic text-gold-light">
+							{english ? "with a conversation." : "dari percakapan."}
+						</span>
+					</h2>
+					<p class="mt-4 max-w-sm text-sm leading-relaxed text-sand-200">
+						{
+							english
+								? "Tell us what you have in mind. We’ll help shape the details into a celebration that feels like yours."
+								: "Ceritakan hal yang sudah kamu bayangkan. Kami bantu merangkai detailnya menjadi perayaan yang terasa milikmu."
+						}
+					</p>
+
+					<ul class="mt-8 space-y-4">
+						{
+							[
+								[
+									english ? "Understand your plans" : "Pahami rencana acara",
+									english ? "Date, guests, and location" : "Tanggal, tamu, dan lokasi",
+								],
+								[
+									english ? "Explore suitable options" : "Jajaki pilihan yang sesuai",
+									english ? "Packages and budget together" : "Paket dan anggaran dibahas bersama",
+								],
+								[
+									english ? "Know your next step" : "Tentukan langkah berikutnya",
+									english ? "With the Sagita team" : "Bersama tim Sagita",
+								],
+							].map(([title, detail], index) => (
+								<li class="flex items-start gap-3">
+									<span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border border-white/20 bg-white/10 text-[10px] font-semibold text-gold-light">
+										0{index + 1}
+									</span>
+									<span>
+										<strong class="block text-xs font-semibold text-sand-50">{title}</strong>
+										<span class="mt-1 block text-[11px] leading-relaxed text-sand-300">{detail}</span>
+									</span>
+								</li>
+							))
+						}
+					</ul>
+
+					<div class="mt-8 border-t border-white/15 pt-5 lg:mt-auto lg:pt-6">
+						<p class="text-xs font-medium text-sand-100">
+							{english ? "Complimentary first consultation" : "Konsultasi awal gratis"}
+						</p>
+						<p class="mt-1 text-[11px] leading-relaxed text-sand-300">
+							{
+								english
+									? "Your details are only used by our team to follow up on this consultation."
+									: "Informasi yang kamu kirim hanya digunakan untuk menindaklanjuti konsultasi."
+							}
+						</p>
+					</div>
+				</div>
+			</aside>
+
+			<div class="overflow-hidden border-t border-sand-200 bg-white lg:border-l lg:border-t-0">
+			<div class="border-b border-sand-200 bg-[#fdfbf8] px-5 py-5 sm:px-8 sm:py-6">
+				<div class="flex items-center justify-between gap-4">
+						<p
+							id="packagePlannerStepLabel"
+							class="text-xs font-semibold text-sage-900"
+							aria-live="polite"
+						>
+							{english ? "Step 1 of 3" : "Langkah 1 dari 3"}
+						</p>
+						<span class="text-[10px] font-medium uppercase tracking-[0.16em] text-stone-400">
+							{english ? "Wedding planner" : "Planner pernikahan"}
+						</span>
+					</div>
+
+					<ol
+						id="packagePlannerSteps"
+						class="mt-5 grid grid-cols-3 gap-2"
+						aria-label={english ? "Planner steps" : "Langkah planner"}
+					>
+						{
+							[
+								english ? "Couple" : "Pasangan",
+								english ? "Celebration" : "Acara",
+								english ? "Next steps" : "Lanjutan",
+							].map((label, index) => (
+								<li
+									class="package-planner-indicator flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-sand-200 bg-white/70 px-1.5 py-2.5 text-center text-[10px] font-medium text-stone-500 sm:flex-row sm:justify-start sm:gap-2 sm:px-3 sm:text-left sm:text-xs"
+									aria-current={index === 0 ? "step" : undefined}
+								>
+									<span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-sand-100 text-[10px] font-semibold text-sage-700 sm:h-6 sm:w-6">
+										0{index + 1}
+									</span>
+									<span class="max-w-full leading-tight sm:text-left">{label}</span>
+								</li>
+							))
+						}
+					</ol>
+
+					<div
+						class="mt-3 h-1 overflow-hidden rounded-full bg-sand-200"
+						role="progressbar"
+						aria-label={english ? "Planner progress" : "Progres planner"}
+						aria-valuemin="1"
+						aria-valuemax="3"
+						aria-valuenow="1"
+						id="packagePlannerProgress"
+					>
+						<span
+							id="packagePlannerProgressFill"
+							class="block h-full rounded-full bg-terracotta-500 transition-[width] duration-300"
+							style="width: 33.333%"
+						></span>
+					</div>
+			</div>
+
+			<div class="px-5 py-7 sm:px-8 sm:py-8">
+				<form id="packagePlannerForm" novalidate>
+						<div data-planner-panel="1">
+							<h3 class="font-display text-2xl text-sage-900">
+								{english ? "Tell us about the two of you" : "Ceritakan tentang kalian"}
+							</h3>
+							<p class="mt-1 text-sm leading-relaxed text-stone-500">
+								{
+									english
+										? "A date can be added later if it is not decided yet."
+										: "Tanggal boleh dikosongkan jika belum ditentukan."
+								}
+							</p>
+
+							<div class="mt-5 grid gap-4 sm:grid-cols-2">
+								<label class="package-planner-field sm:col-span-2">
+									<span>{english ? "Couple's names" : "Nama pasangan"}</span>
+									<input
+										name="pasangan"
+										type="text"
+										maxlength="120"
+										autocomplete="off"
+										placeholder={english ? "e.g. Alya & Bima" : "Contoh: Alya & Bima"}
+										required
+									/>
+								</label>
+								<label class="package-planner-field sm:col-span-2">
+									<span>{english ? "Estimated wedding date" : "Perkiraan tanggal pernikahan"}</span>
+									<input name="wedding_date" type="date" />
+									<small>
+										{english
+											? "You can leave this blank for now."
+											: "Bisa diisi nanti jika tanggal belum pasti."}
+									</small>
+								</label>
+							</div>
+						</div>
+
+						<div data-planner-panel="2" hidden>
+							<h3 class="font-display text-2xl text-sage-900">
+								{english ? "Picture your celebration" : "Gambarkan perayaanmu"}
+							</h3>
+							<p class="mt-1 text-sm leading-relaxed text-stone-500">
+								{
+									english
+										? "A rough estimate is enough to start the conversation."
+										: "Perkiraan awal sudah cukup untuk memulai obrolan."
+								}
+							</p>
+
+							<div class="mt-5 grid gap-4 sm:grid-cols-2">
+								<label class="package-planner-field">
+									<span>{english ? "Estimated guests" : "Perkiraan jumlah tamu"}</span>
+									<input
+										name="guests"
+										type="number"
+										min="1"
+										max="10000"
+										step="1"
+										inputmode="numeric"
+										placeholder={english ? "e.g. 300" : "Contoh: 300"}
+									/>
+								</label>
+								<label class="package-planner-field">
+									<span>{english ? "Wedding city" : "Kota pernikahan"}</span>
+									<input
+										name="wedding_city"
+										type="text"
+										maxlength="100"
+										placeholder={english ? "e.g. Jakarta" : "Contoh: Jakarta"}
+									/>
+								</label>
+								<label class="package-planner-field sm:col-span-2">
+									<span>{english ? "Budget range" : "Kisaran anggaran"}</span>
+									<select name="budget">
+										<option value="">
+											{english ? "Not decided yet" : "Belum ditentukan"}
+										</option>
+										{budgetOptions.map((option) => <option value={option}>{option}</option>)}
+									</select>
+								</label>
+							</div>
+						</div>
+
+						<div data-planner-panel="3" hidden>
+							<h3 class="font-display text-2xl text-sage-900">
+								{english ? "A little more about your plans" : "Sedikit lagi tentang rencanamu"}
+							</h3>
+							<p class="mt-1 text-sm leading-relaxed text-stone-500">
+								{
+									english
+										? "Savings details are optional. Add your contact information so our team can follow up."
+										: "Informasi tabungan bersifat opsional. Tinggalkan kontak agar tim kami bisa menghubungimu."
+								}
+							</p>
+
+							<div class="mt-5 grid gap-4 sm:grid-cols-2">
+								<label class="package-planner-field">
+									<span>{english ? "Current savings (optional)" : "Tabungan saat ini (opsional)"}</span>
+									<div class="package-planner-money">
+										<span>Rp</span>
+										<input
+											name="savings"
+											type="number"
+											min="0"
+											max="999999999999"
+											step="100000"
+											inputmode="numeric"
+											placeholder="0"
+										/>
+									</div>
+								</label>
+								<label class="package-planner-field">
+									<span>{english ? "Monthly savings plan (optional)" : "Rencana menabung per bulan (opsional)"}</span>
+									<div class="package-planner-money">
+										<span>Rp</span>
+										<input
+											name="monthly_savings"
+											type="number"
+											min="0"
+											max="999999999999"
+											step="100000"
+											inputmode="numeric"
+											placeholder="0"
+										/>
+									</div>
+								</label>
+								<label class="package-planner-field">
+									<span>{english ? "Your name" : "Nama yang bisa kami hubungi"} <b>*</b></span>
+									<input
+										name="nama"
+										type="text"
+										maxlength="255"
+										autocomplete="name"
+										placeholder={english ? "Your full name" : "Nama lengkap"}
+										required
+									/>
+								</label>
+								<label class="package-planner-field">
+									<span>{english ? "WhatsApp number" : "Nomor WhatsApp"} <b>*</b></span>
+									<input
+										name="no_telp"
+										type="tel"
+										maxlength="20"
+										autocomplete="tel"
+										inputmode="tel"
+										placeholder="0812 3456 7890"
+										required
+									/>
+								</label>
+								<label class="package-planner-field sm:col-span-2">
+									<span>{english ? "Email address" : "Alamat email"} <b>*</b></span>
+									<input
+										name="email"
+										type="email"
+										maxlength="255"
+										autocomplete="email"
+										placeholder="nama@email.com"
+										required
+									/>
+								</label>
+							</div>
+
+							<div class="package-planner-captcha mt-5">
+								<div class="min-w-0">
+									<p class="text-xs font-semibold text-sage-900">
+										{english ? "Quick verification" : "Verifikasi singkat"}
+									</p>
+									<p
+										id="packagePlannerCaptchaQuestion"
+										class="mt-1 text-xs text-stone-500"
+										aria-live="polite"
+									>
+										{english ? "Preparing verification…" : "Menyiapkan verifikasi…"}
+									</p>
+									<input name="captcha_id" type="hidden" />
+								</div>
+								<img
+									id="packagePlannerCaptchaImage"
+									class="h-12 w-40 rounded-lg border border-sand-200 bg-white object-contain"
+									width="160"
+									height="48"
+									alt={english ? "Verification code" : "Kode verifikasi"}
+								/>
+								<input
+									name="captcha_answer"
+									type="text"
+									inputmode="numeric"
+									pattern="[0-9]{4}"
+									maxlength="4"
+									autocomplete="off"
+									placeholder={english ? "Enter code" : "Ketik kode"}
+									aria-label={english ? "Verification code" : "Kode verifikasi"}
+									required
+									class="package-planner-captcha-answer"
+								/>
+								<button
+									id="packagePlannerCaptchaReload"
+									type="button"
+									class="grid h-11 w-11 place-items-center rounded-xl border border-sand-200 text-sage-700 transition hover:bg-sand-100"
+									aria-label={english ? "Reload verification" : "Muat ulang verifikasi"}
+									title={english ? "Reload verification" : "Muat ulang verifikasi"}
+								>
+									<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-5 w-5">
+										<path d="M20 7v5h-5M4.6 9a7.5 7.5 0 0 1 12.7-2L20 12M4 17v-5h5m6.8 2a7.5 7.5 0 0 1-12.7 2L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+									</svg>
+								</button>
+							</div>
+						</div>
+
+						<p
+							id="packagePlannerMessage"
+							class="mt-4 rounded-xl px-4 py-3 text-sm leading-relaxed"
+							role="status"
+							aria-live="polite"
+							hidden
+						></p>
+
+						<div class="mt-6 flex items-center justify-between gap-3">
+							<button
+								type="button"
+								id="packagePlannerBack"
+								class="rounded-full border border-sand-300 px-5 py-3 text-sm font-semibold text-sage-800 transition hover:bg-white"
+								hidden
+							>
+								{english ? "Back" : "Kembali"}
+							</button>
+							<span class="flex-1"></span>
+							<button
+								type="button"
+								id="packagePlannerNext"
+								class="rounded-full bg-sage-800 px-6 py-3 text-sm font-semibold text-white transition hover:bg-sage-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracotta-500"
+							>
+								{english ? "Continue" : "Lanjut"}
+							</button>
+							<button
+								type="submit"
+								id="packagePlannerSubmit"
+								class="rounded-full bg-terracotta-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-terracotta-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracotta-500 disabled:cursor-not-allowed disabled:opacity-50"
+								hidden
+								disabled
+							>
+								{english ? "Send consultation request" : "Kirim permintaan konsultasi"}
+							</button>
+						</div>
+						<p class="mt-3 text-right text-[11px] leading-relaxed text-stone-400">
+							{english ? "* Required fields" : "* Wajib diisi"}
+						</p>
+					</form>
+
+					<dialog
+						id="packagePlannerSuccess"
+						class="package-planner-success-dialog"
+						aria-labelledby="packagePlannerSuccessTitle"
+						aria-describedby="packagePlannerSuccessText"
+					>
+						<div class="package-planner-success-content">
+							<span class="grid h-11 w-11 place-items-center rounded-full bg-sage-100 text-sage-800" aria-hidden="true">
+								<svg viewBox="0 0 24 24" fill="none" class="h-5 w-5">
+									<path d="m5 12 4.5 4.5L19 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+								</svg>
+							</span>
+							<h2 id="packagePlannerSuccessTitle" class="mt-4 font-display text-2xl text-sage-900">
+								{english ? "Sent successfully!" : "Berhasil terkirim!"}
+							</h2>
+							<p id="packagePlannerSuccessText" class="mt-2 text-sm leading-relaxed text-stone-500">
+								{
+									english
+										? "Your consultation request has been received. Continue to WhatsApp to let our team know you have sent it."
+										: "Permintaan konsultasimu sudah kami terima. Lanjutkan ke WhatsApp agar tim kami tahu kamu sudah mengirimnya."
+								}
+							</p>
+							<p class="mt-5 text-xs font-semibold text-sage-700">
+								{english
+									? "Sagita Wedding Planner · Weaving Moments, Realizing Dreams."
+									: "Sagita Wedding Planner · Merangkai Momen, Mewujudkan Impian."}
+							</p>
+							<a
+								id="packagePlannerWhatsappConfirm"
+								href={whatsappHref}
+								data-whatsapp-message={english
+									? "Hello, I’ve submitted the wedding planner on the Packages page. Please let me know the next steps. Thank you."
+									: "Halo, saya sudah mengirim planner pernikahan dari halaman Paket. Mohon informasikan langkah berikutnya. Terima kasih."}
+								class="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-terracotta-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-terracotta-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracotta-500"
+							>
+								{english ? "Continue to WhatsApp" : "Lanjut ke WhatsApp"}
+								<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-4 w-4">
+									<path d="M5 12h14m-7-7 7 7-7 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
+								</svg>
+							</a>
+						</div>
+					</dialog>
+				</div>
+
+			<div class="flex items-start gap-3 border-t border-sand-200 bg-[#fdfbf8] px-5 py-4 sm:px-8">
+				<span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sage-100 text-sage-700" aria-hidden="true">
+					<svg viewBox="0 0 24 24" fill="none" class="h-3.5 w-3.5">
+						<path d="m5 12 4.5 4.5L19 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+					</svg>
+				</span>
+				<p class="text-xs leading-relaxed text-stone-500">
+					{
+						english
+							? "Not every detail has to be decided yet. Share what you know and discuss the rest with our team."
+							: "Belum semua detail harus pasti. Isi yang sudah kamu tahu, sisanya bisa dibicarakan bersama tim kami."
+					}
+				</p>
+			</div>
+		</div>
+		</div>
+	</div>
+</section>
+
+<style>
+	.package-planner-aside {
+		isolation: isolate;
+		background:
+			radial-gradient(ellipse at 88% 8%, rgba(201, 176, 139, 0.22), transparent 30%),
+			radial-gradient(ellipse at 92% 102%, rgba(105, 126, 91, 0.55), transparent 42%),
+			linear-gradient(155deg, #392c36 0%, #4b343d 58%, #4f5947 100%);
+	}
+
+	.package-planner-aside::before,
+	.package-planner-aside::after {
+		position: absolute;
+		z-index: -1;
+		border: 1px solid rgba(255, 255, 255, 0.12);
+		border-radius: 9999px;
+		content: "";
+		pointer-events: none;
+	}
+
+	.package-planner-aside::before {
+		top: -7rem;
+		right: -9rem;
+		width: 22rem;
+		height: 22rem;
+	}
+
+	.package-planner-aside::after {
+		right: -6rem;
+		bottom: -7rem;
+		width: 17rem;
+		height: 17rem;
+		box-shadow:
+			0 0 0 1.5rem rgba(255, 255, 255, 0.025),
+			0 0 0 3rem rgba(255, 255, 255, 0.02);
+	}
+
+	.package-planner-field {
+		display: grid;
+		gap: 0.45rem;
+		color: #354c40;
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+
+	.package-planner-field b {
+		color: #b65c45;
+	}
+
+	.package-planner-field input,
+	.package-planner-field select {
+		width: 100%;
+		min-width: 0;
+		border: 1px solid #e4ddd2;
+		border-radius: 0.8rem;
+		background: rgba(255, 255, 255, 0.88);
+		padding: 0.8rem 0.9rem;
+		color: #292e28;
+		font-size: 0.875rem;
+		font-weight: 400;
+		outline: none;
+		transition:
+			border-color 160ms ease,
+			box-shadow 160ms ease;
+	}
+
+	.package-planner-field input:focus,
+	.package-planner-field select:focus,
+	.package-planner-captcha-answer:focus {
+		border-color: #9c624e;
+		box-shadow: 0 0 0 3px rgba(156, 98, 78, 0.14);
+	}
+
+	.package-planner-field small {
+		color: #89847b;
+		font-size: 0.7rem;
+		font-weight: 400;
+	}
+
+	.package-planner-money {
+		display: flex;
+		align-items: center;
+		border: 1px solid #e4ddd2;
+		border-radius: 0.8rem;
+		background: rgba(255, 255, 255, 0.88);
+		padding-left: 0.9rem;
+		color: #7b776e;
+		font-size: 0.875rem;
+		font-weight: 500;
+	}
+
+	.package-planner-money input {
+		border: 0;
+		background: transparent;
+		box-shadow: none;
+	}
+
+	.package-planner-money:focus-within {
+		border-color: #9c624e;
+		box-shadow: 0 0 0 3px rgba(156, 98, 78, 0.14);
+	}
+
+	.package-planner-captcha {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	.package-planner-captcha-answer {
+		grid-column: 1 / 2;
+		width: 100%;
+		min-width: 0;
+		border: 1px solid #e4ddd2;
+		border-radius: 0.8rem;
+		background: rgba(255, 255, 255, 0.88);
+		padding: 0.75rem 0.9rem;
+		color: #292e28;
+		font-size: 0.875rem;
+		outline: none;
+	}
+
+	.package-planner-captcha button {
+		grid-column: 2 / 3;
+		grid-row: 2;
+	}
+
+	.package-planner-indicator[aria-current="step"] {
+		border-color: #a7b5a3;
+		background: #fff;
+		color: #354c40;
+	}
+
+	.package-planner-indicator[aria-current="step"] > span:first-child {
+		background: #354c40;
+		color: #fff;
+	}
+
+	#packagePlannerMessage.is-error {
+		border: 1px solid #f1c8bd;
+		background: #fff4f1;
+		color: #8d3f2d;
+	}
+
+	#packagePlannerMessage.is-success {
+		border: 1px solid #d5e0d1;
+		background: #f3f7f1;
+		color: #354c40;
+	}
+
+	.package-planner-success-dialog {
+		width: min(calc(100vw - 2rem), 32rem);
+		max-width: none;
+		border: 0;
+		border-radius: 1.5rem;
+		padding: 0;
+		color: #354c40;
+		box-shadow: 0 24px 80px rgba(30, 26, 28, 0.24);
+	}
+
+	.package-planner-success-dialog::backdrop {
+		background: rgba(36, 31, 34, 0.58);
+		backdrop-filter: blur(4px);
+	}
+
+	.package-planner-success-content {
+		padding: 2rem;
+		background: #fff;
+	}
+
+	@media (max-width: 640px) {
+		.package-planner-success-content {
+			padding: 1.5rem;
+		}
+	}
+</style>
+
+<script>
+	const form = document.querySelector<HTMLFormElement>("#packagePlannerForm");
+	const statusMessage = document.querySelector<HTMLParagraphElement>(
+		"#packagePlannerMessage",
+	);
+	const successDialog = document.querySelector<HTMLDialogElement>(
+		"#packagePlannerSuccess",
+	);
+	const whatsappConfirmLink = document.querySelector<HTMLAnchorElement>(
+		"#packagePlannerWhatsappConfirm",
+	);
+
+	if (form && statusMessage && successDialog && whatsappConfirmLink) {
+		const panels = Array.from(
+			form.querySelectorAll<HTMLElement>("[data-planner-panel]"),
+		);
+		const indicators = Array.from(
+			document.querySelectorAll<HTMLElement>(
+				"#packagePlannerSteps .package-planner-indicator",
+			),
+		);
+		const stepLabel = document.querySelector<HTMLElement>(
+			"#packagePlannerStepLabel",
+		);
+		const progress = document.querySelector<HTMLElement>(
+			"#packagePlannerProgress",
+		);
+		const progressFill = document.querySelector<HTMLElement>(
+			"#packagePlannerProgressFill",
+		);
+		const backButton = document.querySelector<HTMLButtonElement>(
+			"#packagePlannerBack",
+		);
+		const nextButton = document.querySelector<HTMLButtonElement>(
+			"#packagePlannerNext",
+		);
+		const submitButton = document.querySelector<HTMLButtonElement>(
+			"#packagePlannerSubmit",
+		);
+		const captchaQuestion = document.querySelector<HTMLElement>(
+			"#packagePlannerCaptchaQuestion",
+		);
+		const captchaImage = document.querySelector<HTMLImageElement>(
+			"#packagePlannerCaptchaImage",
+		);
+		const captchaReload = document.querySelector<HTMLButtonElement>(
+			"#packagePlannerCaptchaReload",
+		);
+		const captchaId = form.querySelector<HTMLInputElement>(
+			'[name="captcha_id"]',
+		);
+		const captchaAnswer = form.querySelector<HTMLInputElement>(
+			'[name="captcha_answer"]',
+		);
+		const english = document.documentElement.lang === "en";
+		const labels = english
+			? ["Step 1 of 3", "Step 2 of 3", "Step 3 of 3"]
+			: ["Langkah 1 dari 3", "Langkah 2 dari 3", "Langkah 3 dari 3"];
+		const fallbackError = english
+			? "We couldn't send your request. Please try again."
+			: "Permintaan belum terkirim. Silakan coba kembali.";
+		let activeStep = 1;
+		let captchaReady = false;
+		let submitting = false;
+		let submitted = false;
+
+		function showMessage(text: string, isError: boolean): void {
+			const target = statusMessage;
+			if (!target) return;
+			target.hidden = false;
+			target.className = `mt-4 rounded-xl px-4 py-3 text-sm leading-relaxed ${isError ? "is-error" : "is-success"}`;
+			target.textContent = text;
+		}
+
+		async function loadCaptcha(): Promise<boolean> {
+			if (
+				!captchaQuestion ||
+				!captchaImage ||
+				!captchaReload ||
+				!captchaId ||
+				!captchaAnswer ||
+				!submitButton
+			) {
+				return false;
+			}
+
+			captchaReady = false;
+			submitButton.disabled = true;
+			captchaReload.disabled = true;
+			captchaQuestion.textContent = english
+				? "Preparing verification…"
+				: "Menyiapkan verifikasi…";
+
+			try {
+				const response = await fetch(
+					`/api/contact/captcha?lang=${english ? "en" : "id"}`,
+					{ headers: { Accept: "application/json" } },
+				);
+				const result = (await response.json()) as {
+					success?: boolean;
+					captcha_id?: string;
+					question?: string;
+					image?: string;
+					message?: string;
+				};
+				if (
+					!response.ok ||
+					!result.success ||
+					!result.captcha_id ||
+					!result.image
+				) {
+					throw new Error(result.message || fallbackError);
+				}
+
+				captchaId.value = result.captcha_id;
+				captchaImage.src = result.image;
+				captchaQuestion.textContent =
+					result.question ||
+					(english ? "Enter the 4-digit code shown." : "Masukkan 4 angka berikut.");
+				captchaAnswer.value = "";
+				captchaReady = true;
+				submitButton.disabled = false;
+				return true;
+			} catch (error) {
+				captchaQuestion.textContent = english
+					? "Verification could not be loaded."
+					: "Verifikasi tidak dapat dimuat.";
+				showMessage(
+					error instanceof Error ? error.message : fallbackError,
+					true,
+				);
+				return false;
+			} finally {
+				captchaReload.disabled = false;
+			}
+		}
+
+		function isCurrentStepValid(): boolean {
+			const panel = panels.find(
+				(item) => Number(item.dataset.plannerPanel) === activeStep,
+			);
+			if (!panel) return false;
+			const fields = Array.from(
+				panel.querySelectorAll<
+					HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+				>("input, select, textarea"),
+			);
+			const invalid = fields.find((field) => !field.checkValidity());
+			if (!invalid) return true;
+			invalid.reportValidity();
+			return false;
+		}
+
+		async function setStep(step: number): Promise<void> {
+			activeStep = Math.min(3, Math.max(1, step));
+			for (const panel of panels) {
+				panel.hidden = Number(panel.dataset.plannerPanel) !== activeStep;
+			}
+			for (const [index, indicator] of indicators.entries()) {
+				if (index + 1 === activeStep) {
+					indicator.setAttribute("aria-current", "step");
+				} else {
+					indicator.removeAttribute("aria-current");
+				}
+			}
+			if (stepLabel) stepLabel.textContent = labels[activeStep - 1];
+			if (progress) progress.setAttribute("aria-valuenow", String(activeStep));
+			if (progressFill) {
+				progressFill.style.width = `${(activeStep / 3) * 100}%`;
+			}
+			if (backButton) backButton.hidden = activeStep === 1;
+			if (nextButton) nextButton.hidden = activeStep === 3;
+			if (submitButton) submitButton.hidden = activeStep !== 3;
+			if (statusMessage) statusMessage.hidden = true;
+
+			if (activeStep === 3) await loadCaptcha();
+		}
+
+		function value(data: FormData, name: string): string {
+			return String(data.get(name) || "").trim();
+		}
+
+		function formatSavings(data: FormData, name: string): string {
+			const raw = value(data, name);
+			const amount = Number(raw);
+			if (!raw || !Number.isFinite(amount)) return raw;
+			const formatted = new Intl.NumberFormat(
+				english ? "en-US" : "id-ID",
+			).format(amount);
+			return `${english ? "IDR" : "Rp"} ${formatted}`;
+		}
+
+		function consultationDetails(data: FormData): string {
+			const details: Array<[string, string]> = [
+				[english ? "Couple" : "Pasangan", value(data, "pasangan")],
+				[
+					english ? "Estimated wedding date" : "Perkiraan tanggal",
+					value(data, "wedding_date"),
+				],
+				[
+					english ? "Estimated guests" : "Perkiraan tamu",
+					value(data, "guests"),
+				],
+				[english ? "Wedding city" : "Kota pernikahan", value(data, "wedding_city")],
+				[english ? "Budget range" : "Kisaran anggaran", value(data, "budget")],
+				[
+					english ? "Current savings" : "Tabungan saat ini",
+					formatSavings(data, "savings"),
+				],
+				[
+					english ? "Monthly savings plan" : "Rencana menabung per bulan",
+					formatSavings(data, "monthly_savings"),
+				],
+			];
+			return [
+				english
+					? "Consultation request from the wedding planner on the Packages page"
+					: "Permintaan konsultasi dari planner pernikahan di halaman Paket",
+				...details
+					.filter(([, fieldValue]) => fieldValue)
+					.map(([label, fieldValue]) => `${label}: ${fieldValue}`),
+			].join("\n");
+		}
+
+		nextButton?.addEventListener("click", async () => {
+			if (isCurrentStepValid()) await setStep(activeStep + 1);
+		});
+
+		backButton?.addEventListener("click", () => {
+			void setStep(activeStep - 1);
+		});
+
+		captchaReload?.addEventListener("click", () => {
+			if (statusMessage) statusMessage.hidden = true;
+			void loadCaptcha();
+		});
+
+		form.addEventListener("submit", async (event) => {
+			event.preventDefault();
+			if (activeStep < 3) {
+				if (isCurrentStepValid()) await setStep(activeStep + 1);
+				return;
+			}
+			if (submitting || submitted || !isCurrentStepValid()) return;
+			if (!captchaReady || !captchaId?.value) {
+				showMessage(
+					english
+						? "Reload the verification before sending your request."
+						: "Muat ulang verifikasi sebelum mengirim permintaan.",
+					true,
+				);
+				return;
+			}
+
+			submitting = true;
+			if (submitButton) submitButton.disabled = true;
+			if (statusMessage) statusMessage.hidden = true;
+			const data = new FormData(form);
+			const payload = {
+				nama: value(data, "nama"),
+				email: value(data, "email"),
+				no_telp: value(data, "no_telp"),
+				isi: consultationDetails(data),
+				captcha_id: captchaId.value,
+				captcha_answer: value(data, "captcha_answer"),
+			};
+
+			try {
+				const whatsappMessage =
+					whatsappConfirmLink.dataset.whatsappMessage?.trim();
+				if (!whatsappMessage) throw new Error(fallbackError);
+				const whatsappUrl = new URL(whatsappConfirmLink.href);
+				whatsappUrl.searchParams.set("text", whatsappMessage);
+
+				const response = await fetch("/api/contact", {
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json",
+						Accept: "application/json",
+					},
+					body: JSON.stringify(payload),
+				});
+				const result = (await response.json()) as {
+					success?: boolean;
+					message?: string;
+				};
+				if (!response.ok || !result.success) {
+					throw new Error(result.message || fallbackError);
+				}
+				whatsappConfirmLink.href = whatsappUrl.toString();
+				submitted = true;
+				successDialog.showModal();
+				whatsappConfirmLink.focus();
+			} catch (error) {
+				showMessage(
+					error instanceof Error ? error.message : fallbackError,
+					true,
+				);
+				await loadCaptcha();
+			} finally {
+				submitting = false;
+				if (submitButton && captchaReady && !submitted) {
+					submitButton.disabled = false;
+				}
+			}
+		});
+	}
+</script>
