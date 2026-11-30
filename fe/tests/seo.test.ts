@@ -188,7 +188,7 @@ describe("audit SEO lintas halaman", () => {
 		}
 	});
 
-	it("sitemap dan robots mencakup halaman statis serta slug dinamis", async () => {
+	it("sitemap dan robots mencakup halaman statis serta slug dinamis dengan hreflang", async () => {
 		const [sitemap, robots] = await Promise.all([
 			request(app).get("/sitemap.xml"),
 			request(app).get("/robots.txt"),
@@ -196,7 +196,16 @@ describe("audit SEO lintas halaman", () => {
 
 		expect(sitemap.status).toBe(200);
 		expect(sitemap.headers["content-type"]).toContain("xml");
+		expect(sitemap.text).toContain(
+			'xmlns:xhtml="http://www.w3.org/1999/xhtml"',
+		);
 		expect(sitemap.text).toContain("<loc>http://localhost:3000/</loc>");
+		expect(sitemap.text).toContain(
+			'hreflang="en" href="http://localhost:3000/?lang=en"',
+		);
+		expect(sitemap.text).toContain(
+			'hreflang="x-default" href="http://localhost:3000/"',
+		);
 		expect(sitemap.text).toContain("<loc>http://localhost:3000/blog</loc>");
 		expect(sitemap.text).toContain(
 			"<loc>http://localhost:3000/packages/paket-uji</loc>",

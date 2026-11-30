@@ -5,6 +5,7 @@ import { getPageBatch } from "../../lib/services/batchService.js";
 import { cleanSlug } from "../../lib/utils/validate.js";
 
 const { lang, dateLocale, t, contactLinks } = Astro.locals;
+const isID = lang === "id";
 
 let packageDetail: any = null;
 try {
@@ -131,8 +132,8 @@ const error = notFound ? "Package not found." : null;
 ---
 
 <BaseLayout
-	title={notFound ? "Package Not Found" : `${pkg.name} | Wedding Package | Sagita Wedding`}
-	metaDescription={notFound || !description ? undefined : description}
+	title={notFound ? "Package Not Found" : `${pkg.name} | ${isID ? "Paket Pernikahan" : "Wedding Package"} | Sagita Wedding`}
+	metaDescription={notFound ? undefined : description || (isID ? `Detail paket ${pkg.name} dari Sagita Wedding Planner.` : `${pkg.name} wedding package details from Sagita Wedding Planner.`)}
 	robots={notFound ? "noindex, nofollow" : undefined}
 	heroImage={coverImage || undefined}
 	breadcrumbs={notFound
@@ -180,7 +181,7 @@ const error = notFound ? "Package not found." : null;
 								<h1
 									class="font-display text-4xl font-bold leading-tight text-sage-900 md:text-5xl"
 								>
-									Sempurnakan Hari Bahagia dengan Layanan Terbaik
+									{pkg.name}
 								</h1>
 
 								{pkg.description && (

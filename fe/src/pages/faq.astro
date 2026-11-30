@@ -30,6 +30,19 @@ const waLink = contactLinks.whatsappLink || "#";
 		: "Find answers about wedding planning, packages, payments, vendors, and wedding-day coordination with Sagita Wedding Planner."}
 	heroNav={true}
 >
+	<script
+		is:inline
+		type="application/ld+json"
+		set:html={JSON.stringify({
+			"@context": "https://schema.org",
+			"@type": "FAQPage",
+			mainEntity: allFaqs.map((item: any) => ({
+				"@type": "Question",
+				name: item.question,
+				acceptedAnswer: { "@type": "Answer", text: item.answer },
+			})),
+		})}
+	/>
 	<main class="min-h-screen bg-sand-50 antialiased">
 		<section class="relative overflow-hidden bg-sand-50 text-sage-900">
 			<div
@@ -46,7 +59,8 @@ const waLink = contactLinks.whatsappLink || "#";
 					{L.badge}
 				</span>
 				<h1 class="mt-6 font-display text-4xl leading-[1.08] tracking-tight anim-slide-up sm:text-5xl lg:text-6xl">
-					Kesempurnaan Dimulai dari Sebuah Perencanaan
+					{L.titleA}
+					<span class="block">{L.titleB}</span>
 				</h1>
 				<p class="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-stone-warm anim-fade-in sm:text-base" style="animation-delay:.3s">
 					{L.heroDesc}

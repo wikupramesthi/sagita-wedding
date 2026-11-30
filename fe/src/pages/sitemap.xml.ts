@@ -102,15 +102,21 @@ function parseLastmod(value: unknown, fallback: string): string {
 }
 
 function urlEntry(
-	loc: string,
+	path: string,
+	base: string,
 	changefreq: string,
 	priority: string,
-	lastmod: string,
+	lastmod?: string,
 ): string {
+	const loc = `${base}${path}`;
+	const enLoc = `${base}${path === "/" ? "/?lang=en" : `${path}?lang=en`}`;
 	return (
 		"  <url>\n" +
 		`    <loc>${escapeXml(loc)}</loc>\n` +
-		`    <lastmod>${lastmod}</lastmod>\n` +
+		`    <xhtml:link rel="alternate" hreflang="id" href="${escapeXml(loc)}" />\n` +
+		`    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(enLoc)}" />\n` +
+		`    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(loc)}" />\n` +
+		(lastmod ? `    <lastmod>${lastmod}</lastmod>\n` : "") +
 		`    <changefreq>${changefreq}</changefreq>\n` +
 		`    <priority>${priority}</priority>\n` +
 		"  </url>\n"
@@ -118,22 +124,21 @@ function urlEntry(
 }
 
 async function buildSitemap(base: string): Promise<string> {
-	const today = new Date().toISOString().slice(0, 10);
 	const seen = new Set<string>();
 	const lastmodByPath = new Map<string, string>();
 	let xml =
 		'<?xml version="1.0" encoding="UTF-8"?>\n' +
-		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
+		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n';
 
 	const push = (
 		path: string,
 		changefreq: string,
 		priority: string,
-		lastmod = today,
+		lastmod?: string,
 	) => {
 		if (!path || seen.has(path)) return;
 		seen.add(path);
-		xml += urlEntry(`${base}${path}`, changefreq, priority, lastmod);
+		xml += urlEntry(path, base, changefreq, priority, lastmod);
 	};
 
 	const batchPages = STATIC_URLS.flatMap((s) =>
@@ -143,7 +148,7 @@ async function buildSitemap(base: string): Promise<string> {
 		batchPages.map(async ({ path, page }) => {
 			await getPageBatch(page);
 			const updatedAt = getPageContentUpdatedAt(page);
-			if (updatedAt) lastmodByPath.set(path, parseLastmod(updatedAt, today));
+			if (updatedAt) lastmodByPath.set(path, parseLastmod(updatedAt, ""));
 		}),
 	);
 	for (const result of batchResults) {
@@ -200,7 +205,7 @@ async function buildSitemap(base: string): Promise<string> {
 				`${src.base}/${slug}`,
 				src.changefreq,
 				src.priority,
-				parseLastmod(updatedAt, today),
+				parseLastmod(updatedAt, ""),
 			);
 		}
 	});
@@ -218,12 +223,11 @@ export const GET: APIRoute = async ({ locals }) => {
 			error: toApiError(e).message.slice(0, 200),
 		});
 		try {
-			const today = new Date().toISOString().slice(0, 10);
 			let xml =
 				'<?xml version="1.0" encoding="UTF-8"?>\n' +
-				'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
+				'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n';
 			for (const s of STATIC_URLS) {
-				xml += urlEntry(`${base}${s.path}`, s.changefreq, s.priority, today);
+				xml += urlEntry(s.path, base, s.changefreq, s.priority);
 			}
 			xml += "</urlset>";
 			return new Response(xml, { headers: XML_HEADERS });

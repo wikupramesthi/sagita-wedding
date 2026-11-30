@@ -371,9 +371,7 @@ describe("fallback i18n per-key", () => {
 
 	it("kunci baru ada di locale en saat login", async () => {
 		setSession(USER);
-		const res = await request(app)
-			.get("/")
-			.set("Cookie", `${SESSION}; locale=en`);
+		const res = await request(app).get("/?lang=en").set("Cookie", SESSION);
 		expect(res.text).toContain("Signed in as");
 		expect(res.text).toContain("Welcome back");
 		expect(res.text).toContain("Sign out");

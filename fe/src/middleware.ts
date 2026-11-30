@@ -64,7 +64,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
 	locals.nonce = nonce;
 
 	const langParam = url.searchParams.get("lang") ?? "";
-	if (isLocale(langParam)) {
+	const hasLangParam = isLocale(langParam);
+	if (hasLangParam) {
 		cookies.set("locale", langParam, {
 			path: "/",
 			maxAge: 365 * 24 * 60 * 60,
@@ -73,17 +74,18 @@ export const onRequest = defineMiddleware(async (context, next) => {
 			secure: env.IS_PROD,
 		});
 	}
-	const cookieLang = cookies.get("locale")?.value ?? "";
-	const lang = isLocale(langParam)
-		? langParam
-		: isLocale(cookieLang)
-			? cookieLang
-			: DEFAULT_LOCALE;
+	const lang = hasLangParam ? langParam : DEFAULT_LOCALE;
 	locals.lang = lang;
 	locals.dateLocale = lang === "id" ? "id-ID" : "en-US";
 	locals.t = translations[lang] ?? translations[DEFAULT_LOCALE];
 
 	const isApi = pathname.startsWith("/api/");
+	const isIndexablePage = !isApi && !pathname.startsWith("/_");
+	if (hasLangParam && langParam === DEFAULT_LOCALE && isIndexablePage) {
+		const redirectUrl = new URL(url);
+		redirectUrl.searchParams.delete("lang");
+		return Response.redirect(redirectUrl.toString(), 302);
+	}
 	let apiLimit: RateLimitResult | null = null;
 	if (isApi) {
 		if (!sameOriginAllowed(request)) {

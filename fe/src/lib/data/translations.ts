@@ -669,6 +669,8 @@ const rawTranslations = {
 		footerPackagesPricing: "Packages & Pricing",
 		footerGetInTouch: "Get in Touch",
 		footerCommunity: "Our Partners",
+		footerConsultation: "Start a consultation",
+		homeHeroTitle: "A special day for a story that lasts forever",
 		siteDesc:
 			"Thoughtful wedding planning, trusted vendor coordination, and attentive support on the day—so you can be fully present for your celebration.",
 		ctaHelpTitle: "Not sure where to begin?",
@@ -1172,6 +1174,8 @@ const rawTranslations = {
 		footerPackagesPricing: "Paket & Harga",
 		footerGetInTouch: "Hubungi Kami",
 		footerCommunity: "Mitra Kami",
+		footerConsultation: "Mulai konsultasi",
+		homeHeroTitle: "Sebuah hari istimewa untuk kisah selamanya",
 		siteDesc:
 			"Perencanaan pernikahan yang penuh perhatian, koordinasi vendor tepercaya, dan pendampingan pada hari acara—agar Anda dapat hadir sepenuhnya di setiap momen.",
 		ctaHelpTitle: "Belum yakin harus mulai dari mana?",

@@ -101,14 +101,6 @@ const endpointRoutes: Record<string, RouteHandler> = {
 	"/sitemap.xml": Sitemap.GET as RouteHandler,
 };
 
-function cookieValue(header: string, name: string): string {
-	for (const part of header.split(";")) {
-		const [key, ...rest] = part.trim().split("=");
-		if (key === name) return rest.join("=");
-	}
-	return "";
-}
-
 async function buildLocals(
 	request: Request,
 	url: URL,
@@ -116,12 +108,8 @@ async function buildLocals(
 ): Promise<App.Locals> {
 	const cookieHeader = request.headers.get("cookie") ?? "";
 	const langParam = url.searchParams.get("lang") ?? "";
-	const cookieLang = cookieValue(cookieHeader, "locale");
-	const lang = isLocale(langParam)
-		? langParam
-		: isLocale(cookieLang)
-			? cookieLang
-			: DEFAULT_LOCALE;
+	const hasLangParam = isLocale(langParam);
+	const lang = hasLangParam ? langParam : DEFAULT_LOCALE;
 	const [site, user] = await Promise.all([
 		resolveSite(),
 		resolveUser(cookieHeader || undefined),
@@ -200,9 +188,21 @@ export function createApp(): Server {
 				originPathname: url.pathname,
 			};
 
+			const langParam = url.searchParams.get("lang") ?? "";
+			const hasLangParam = isLocale(langParam);
 			let response: Response;
 			const isApi = url.pathname.startsWith("/api/");
-			if (isApi && !sameOriginAllowed(request)) {
+			if (
+				hasLangParam &&
+				langParam === DEFAULT_LOCALE &&
+				!isApi &&
+				!url.pathname.startsWith("/_")
+			) {
+				response = new Response(null, {
+					status: 302,
+					headers: { Location: `${env.SITE_URL}${url.pathname}` },
+				});
+			} else if (isApi && !sameOriginAllowed(request)) {
 				response = json(
 					{ success: false, message: "Origin not allowed." },
 					403,

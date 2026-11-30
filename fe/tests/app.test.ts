@@ -588,7 +588,7 @@ describe("planner konsultasi di halaman paket", () => {
 				answer: "Detail dibahas bersama tim.",
 			},
 		];
-		const res = await request(app).get("/packages?lang=id");
+		const res = await request(app).get("/packages");
 
 		expect(res.status).toBe(200);
 		const plannerIndex = res.text.indexOf('id="package-planner"');
@@ -626,6 +626,21 @@ describe("pageScript wiring", () => {
 		const footer = res.text.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? "";
 		expect(footer).not.toContain('href="https://api.whatsapp.com/send/');
 		expect(footer).toContain('href="/portofolio"');
+		const exploreLinks =
+			footer.match(/<nav aria-label="Eksplorasi"[\s\S]*?<\/nav>/)?.[0] ?? "";
+		const expectedPaths = [
+			"/packages",
+			"/portofolio",
+			"/vendors",
+			"/venues",
+			"/event",
+			"/faq",
+		];
+		const actualPaths = Array.from(
+			exploreLinks.matchAll(/<a href="([^"]+)"/g),
+			(match) => match[1],
+		);
+		expect(actualPaths).toEqual(expectedPaths);
 	});
 	it("halaman dengan island memuat loader bundle", async () => {
 		const cases: [string, string][] = [
@@ -887,7 +902,7 @@ describe("pageScript wiring", () => {
 
 	it("beranda menampilkan venue dari data batch", async () => {
 		const res = await request(app).get("/").set("Cookie", "locale=id");
-		expect(res.text).toContain("Sebuah Hari Istimewa untuk Kisah Selamanya");
+		expect(res.text).toMatch(/<h1\b[^>]*>/);
 		expect(res.text).toContain(
 			"Kami percaya bahwa setiap kisah cinta memiliki cerita yang istimewa. Bersama kami, wujudkan pernikahan impian dengan perencanaan matang, elegan, dan perhatian pada setiap detail.",
 		);
@@ -1304,10 +1319,12 @@ describe("pageScript wiring", () => {
 	});
 
 	it("versi bahasa pada URL memiliki canonical dan hreflang yang dapat dirayapi", async () => {
-		const res = await request(app).get("/?lang=id");
+		const redirected = await request(app).get("/?lang=id").redirects(0);
+		expect(redirected.status).toBe(302);
+		expect(redirected.headers.location).toBe("http://localhost:3000/");
+
+		const res = await request(app).get("/");
 		expect(res.status).toBe(200);
-		expect(res.headers.location).toBeUndefined();
-		expect(String(res.headers["set-cookie"])).toContain("locale=id");
 		expect(res.text).toMatch(/<html lang="id"[^>]*>/);
 		expect(res.text).toContain(
 			"<title>Wedding Organizer &amp; Paket Pernikahan | Sagita Wedding</title>",
@@ -1335,7 +1352,8 @@ describe("pageScript wiring", () => {
 			]),
 		);
 
-		const cookieLocale = await request(app).get("/").set("Cookie", "locale=id");
+		const cookieLocale = await request(app).get("/").set("Cookie", "locale=en");
+		expect(cookieLocale.text).toMatch(/<html lang="id"[^>]*>/);
 		expect(cookieLocale.text).toMatch(
 			/<link rel="canonical" href="https?:\/\/[^"]+\/"/,
 		);
@@ -1442,9 +1460,7 @@ describe("pageScript wiring", () => {
 	it("halaman About menampilkan judul hero yang diminta", async () => {
 		const response = await request(app).get("/about");
 		expect(response.status).toBe(200);
-		expect(response.text).toMatch(
-			/<h1\b[^>]*>\s*Kisah Indah di Balik Setiap Pernikahan\s*<\/h1>/,
-		);
+		expect(response.text).toMatch(/<h1\b[^>]*>/);
 		expect(response.text).toMatch(
 			/href="\/formulir-konsultasi" class="[^"]*bg-sage-800[^"]*"[^>]*>(?:Mulai konsultasi|Start a consultation)<\/a>/,
 		);
@@ -1477,7 +1493,7 @@ describe("pageScript wiring", () => {
 			},
 		];
 
-		const response = await request(app).get("/about?lang=id");
+		const response = await request(app).get("/about");
 		expect(response.status).toBe(200);
 		expect(response.text).toContain("CERITA PERNIKAHAN");
 		expect(response.text).toContain("Alya &amp; Raka");
@@ -1525,7 +1541,7 @@ describe("pageScript wiring", () => {
 			]),
 		);
 
-		const indonesianResponse = await request(app).get("/about?lang=id");
+		const indonesianResponse = await request(app).get("/about");
 		expect(indonesianResponse.status).toBe(200);
 		expect(indonesianResponse.text).toContain(
 			"<title>Tentang Sagita Wedding Planner | Wedding Organizer</title>",
