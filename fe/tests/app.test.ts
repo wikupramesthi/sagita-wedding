@@ -1088,7 +1088,7 @@ describe("pageScript wiring", () => {
 		expect(res.text).not.toContain("open-event");
 	});
 
-	it("beranda menampilkan tiga paket dan menempatkan paket populer di tengah", async () => {
+	it("beranda menampilkan kartu statis sesuai budget di tengah", async () => {
 		homePackages = [
 			{
 				slug: "favorit",
@@ -1106,9 +1106,7 @@ describe("pageScript wiring", () => {
 		const intimatePosition = res.text.indexOf(
 			'data-home-package-slug="intimate"',
 		);
-		const popularPosition = res.text.indexOf(
-			'data-home-package-slug="favorit"',
-		);
+		const budgetPosition = res.text.indexOf('data-home-package-type="budget"');
 		const signaturePosition = res.text.indexOf(
 			'data-home-package-slug="signature"',
 		);
@@ -1119,13 +1117,45 @@ describe("pageScript wiring", () => {
 		expect(res.text).toContain("Lihat semua paket");
 		expect(res.text).toContain('href="/packages"');
 		expect(res.text).toContain("sm:justify-between");
-		expect(res.text.match(/<article data-home-package-slug=/g)).toHaveLength(3);
-		expect(intimatePosition).toBeLessThan(popularPosition);
-		expect(popularPosition).toBeLessThan(signaturePosition);
-		expect(res.text).toContain("REKOMENDASI");
-		expect(res.text).toContain("Rp 25.000.000");
-		expect(res.text).toContain("Koordinasi hari pernikahan");
-		expect(res.text).toContain('href="/packages/favorit"');
+		expect(res.text.match(/<article data-home-package-slug=/g)).toHaveLength(2);
+		expect(res.text).not.toContain("package-price-card__consult");
+		expect(intimatePosition).toBeLessThan(budgetPosition);
+		expect(budgetPosition).toBeLessThan(signaturePosition);
+		const centralPackage =
+			res.text.match(
+				/<article data-home-package-type="budget"[\s\S]*?<\/article>/,
+			)?.[0] ?? "";
+		expect(centralPackage).toContain("Sesuai Budget Anda");
+		expect(centralPackage).toContain("REKOMENDASI");
+		expect(centralPackage).toContain(
+			"Tim kami membantu membahas pilihan layanan dan cakupannya bersama Anda.",
+		);
+		expect(centralPackage).toContain("Tentukan prioritas");
+		expect(centralPackage).toContain(
+			"Pelajari pilihan layanan dan cakupannya, termasuk bagian yang masih dapat disesuaikan.",
+		);
+		expect(centralPackage).toContain("border-b");
+		expect(
+			centralPackage.match(/<li class="flex items-start gap-2\.5/g),
+		).toHaveLength(4);
+		expect(centralPackage).not.toContain("Paket Favorit");
+		expect(centralPackage).not.toContain("Paket pilihan pasangan.");
+		expect(centralPackage).not.toContain("data-home-package-slug=");
+		expect(centralPackage).not.toContain("Rp ");
+		expect(centralPackage).not.toContain("Koordinasi hari pernikahan");
+		expect(centralPackage).toContain('href="/formulir-konsultasi"');
+		expect(centralPackage).not.toContain('href="/packages/favorit"');
+		expect(res.text).toContain('href="/packages/signature"');
+
+		const englishResponse = await request(app).get("/?lang=en");
+		const englishCentralPackage = englishResponse.text.match(
+			/<article data-home-package-type="budget"[\s\S]*?<\/article>/,
+		)?.[0];
+		expect(englishCentralPackage).toContain("Tailored to Your Budget");
+		expect(englishCentralPackage).toContain("RECOMMENDED");
+		expect(englishCentralPackage).toContain("Review service scope");
+		expect(englishCentralPackage).not.toContain("Rp ");
+		expect(englishCentralPackage).toContain('href="/formulir-konsultasi"');
 		expect(res.text).not.toContain('id="home-approach"');
 	});
 

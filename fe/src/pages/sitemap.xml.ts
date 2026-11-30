@@ -110,25 +110,26 @@ function urlEntry(
 ): string {
 	const loc = `${base}${path}`;
 	const enLoc = `${base}${path === "/" ? "/?lang=en" : `${path}?lang=en`}`;
-	return (
-		"  <url>\n" +
-		`    <loc>${escapeXml(loc)}</loc>\n` +
-		`    <xhtml:link rel="alternate" hreflang="id" href="${escapeXml(loc)}" />\n` +
-		`    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(enLoc)}" />\n` +
-		`    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(loc)}" />\n` +
-		(lastmod ? `    <lastmod>${lastmod}</lastmod>\n` : "") +
-		`    <changefreq>${changefreq}</changefreq>\n` +
-		`    <priority>${priority}</priority>\n` +
-		"  </url>\n"
+	const lines = [
+		"  <url>",
+		`    <loc>${escapeXml(loc)}</loc>`,
+		`    <xhtml:link rel="alternate" hreflang="id" href="${escapeXml(loc)}" />`,
+		`    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(enLoc)}" />`,
+		`    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(loc)}" />`,
+	];
+	if (lastmod) lines.push(`    <lastmod>${lastmod}</lastmod>`);
+	lines.push(
+		`    <changefreq>${changefreq}</changefreq>`,
+		`    <priority>${priority}</priority>`,
+		"  </url>",
 	);
+	return lines.join("\n");
 }
 
 async function buildSitemap(base: string): Promise<string> {
 	const seen = new Set<string>();
 	const lastmodByPath = new Map<string, string>();
-	let xml =
-		'<?xml version="1.0" encoding="UTF-8"?>\n' +
-		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n';
+	const entries: string[] = [];
 
 	const push = (
 		path: string,
@@ -138,7 +139,7 @@ async function buildSitemap(base: string): Promise<string> {
 	) => {
 		if (!path || seen.has(path)) return;
 		seen.add(path);
-		xml += urlEntry(path, base, changefreq, priority, lastmod);
+		entries.push(urlEntry(path, base, changefreq, priority, lastmod));
 	};
 
 	const batchPages = STATIC_URLS.flatMap((s) =>
@@ -210,8 +211,27 @@ async function buildSitemap(base: string): Promise<string> {
 		}
 	});
 
-	xml += "</urlset>";
-	return xml;
+	return [
+		'<?xml version="1.0" encoding="UTF-8"?>',
+		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+		"",
+		entries.join("\n\n"),
+		"</urlset>",
+		"",
+	].join("\n");
+}
+
+function fallbackSitemap(base: string): string {
+	return [
+		'<?xml version="1.0" encoding="UTF-8"?>',
+		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+		"",
+		STATIC_URLS.map((s) =>
+			urlEntry(s.path, base, s.changefreq, s.priority),
+		).join("\n\n"),
+		"</urlset>",
+		"",
+	].join("\n");
 }
 
 export const GET: APIRoute = async ({ locals }) => {
@@ -223,14 +243,7 @@ export const GET: APIRoute = async ({ locals }) => {
 			error: toApiError(e).message.slice(0, 200),
 		});
 		try {
-			let xml =
-				'<?xml version="1.0" encoding="UTF-8"?>\n' +
-				'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n';
-			for (const s of STATIC_URLS) {
-				xml += urlEntry(s.path, base, s.changefreq, s.priority);
-			}
-			xml += "</urlset>";
-			return new Response(xml, { headers: XML_HEADERS });
+			return new Response(fallbackSitemap(base), { headers: XML_HEADERS });
 		} catch {
 			return new Response("Sitemap unavailable", {
 				status: 500,

@@ -31,6 +31,63 @@ const articles = weddingContentReady
 	? getHomeArticles(data?.articles, dateLocale)
 	: [];
 const packages = weddingContentReady ? getHomePackages(data?.packages) : [];
+const budgetPackageCopy = isID
+	? {
+			name: "Sesuai Budget Anda",
+			badge: "REKOMENDASI",
+			description:
+				"Ceritakan konsep, kebutuhan, dan kisaran anggaran acara Anda. Tim kami membantu membahas pilihan layanan dan cakupannya bersama Anda.",
+			features: [
+				{
+					title: "Ceritakan kebutuhan acara",
+					description:
+						"Sampaikan konsep pernikahan, kebutuhan utama, dan kisaran anggaran yang Anda siapkan.",
+				},
+				{
+					title: "Tentukan prioritas",
+					description:
+						"Bahas layanan yang paling dibutuhkan agar rencana berfokus pada hal penting bagi Anda.",
+				},
+				{
+					title: "Tinjau cakupan layanan",
+					description:
+						"Pelajari pilihan layanan dan cakupannya, termasuk bagian yang masih dapat disesuaikan.",
+				},
+				{
+					title: "Konfirmasi sebelum memilih",
+					description:
+						"Tinjau rincian layanan dan penyesuaian bersama tim sebelum menentukan pilihan.",
+				},
+			],
+		}
+	: {
+			name: "Tailored to Your Budget",
+			badge: "RECOMMENDED",
+			description:
+				"Share your concept, needs, and event budget range. Our team will discuss suitable services and their scope with you.",
+			features: [
+				{
+					title: "Share your event needs",
+					description:
+						"Tell us about your wedding concept, key needs, and estimated budget range.",
+				},
+				{
+					title: "Set your priorities",
+					description:
+						"Discuss which services matter most so the plan focuses on what is important to you.",
+				},
+				{
+					title: "Review service scope",
+					description:
+						"Explore service options and what they include, including areas that can be adjusted.",
+				},
+				{
+					title: "Confirm before choosing",
+					description:
+						"Review service details and possible adjustments with our team before making a decision.",
+				},
+			],
+		};
 const venueDataLoaded = weddingContentReady && Array.isArray(data?.venues);
 const venues: HomeVenue[] = venueDataLoaded ? (data.venues as HomeVenue[]) : [];
 const homeVenues = venues.slice(0, 4);
@@ -447,36 +504,65 @@ const heroBackground = sliderBanners.length
 
 						<div class="grid grid-cols-1 items-stretch gap-5 md:grid-cols-3 md:gap-6 lg:gap-7">
 							{
-								packages.slice(0, 3).map((pkg, i) => (
-									<article
-										data-home-package-slug={pkg.slug}
-										class:list={[
-											"home-package-card package-price-card reveal relative flex h-full flex-col overflow-visible rounded-[24px] border transition-all duration-300",
-											pkg.isPopular
-												? "home-package-card--featured package-price-card--featured z-10"
-												: "text-sage-900 hover:shadow-lg",
-										]}
-										data-delay={i * 120}
-									>
-										{pkg.isPopular && (
-											<span class="home-package-badge package-price-card__badge absolute left-1/2 top-[-13px] z-20 -translate-x-1/2 whitespace-nowrap rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
-												{isID ? "REKOMENDASI" : "RECOMMENDED"}
-											</span>
-										)}
+								packages.slice(0, 3).map((pkg, i) => {
+									const isBudgetPackage = i === 1;
+									const packageName = isBudgetPackage
+										? budgetPackageCopy.name
+										: pkg.name;
+									const packageDescription = isBudgetPackage
+										? budgetPackageCopy.description
+										: pkg.description;
+									const packageFeatures = isBudgetPackage
+										? budgetPackageCopy.features
+										: pkg.features;
+									const isFeatured = isBudgetPackage || pkg.isPopular;
+
+									return (
+										<article
+											data-home-package-slug={
+												isBudgetPackage ? undefined : pkg.slug
+											}
+											data-home-package-type={
+												isBudgetPackage ? "budget" : undefined
+											}
+											class:list={[
+												"home-package-card package-price-card reveal relative flex h-full flex-col overflow-visible rounded-[24px] border transition-all duration-300",
+												isFeatured
+													? "home-package-card--featured package-price-card--featured z-10"
+													: "text-sage-900 hover:shadow-lg",
+											]}
+											data-delay={i * 120}
+										>
+											{isFeatured && (
+												<span class="home-package-badge package-price-card__badge absolute left-1/2 top-[-13px] z-20 -translate-x-1/2 whitespace-nowrap rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
+													{isBudgetPackage
+														? budgetPackageCopy.badge
+														: isID
+															? "REKOMENDASI"
+															: "RECOMMENDED"}
+												</span>
+											)}
 										<div class="home-package-body flex flex-1 flex-col p-7">
 											<div class="home-package-intro package-price-card__intro">
 												<h3 class="home-package-title font-sans text-[21px] font-bold leading-tight">
-													{pkg.name}
+													{packageName}
 												</h3>
-												<div class="home-package-description mt-2.5 min-h-[3.25rem]">
-													{pkg.description && (
+												<div
+													class:list={[
+														"home-package-description mt-2.5 min-h-[3.25rem]",
+														isBudgetPackage
+															? "border-b border-stone-200 pb-5"
+															: "",
+													]}
+												>
+													{packageDescription && (
 														<p class="text-sm leading-relaxed text-stone-500">
-															{pkg.description}
+															{packageDescription}
 														</p>
 													)}
 												</div>
 											</div>
-											{pkg.startingPrice !== null && (
+											{!isBudgetPackage && pkg.startingPrice !== null && (
 												<div class="home-package-price mt-6 flex flex-col items-start gap-2 border-t border-stone-100 pt-5">
 													<p class="font-display text-[2rem] font-semibold leading-none tracking-tight text-sage-950">
 														Rp {new Intl.NumberFormat("id-ID").format(pkg.startingPrice)}
@@ -486,21 +572,32 @@ const heroBackground = sliderBanners.length
 													</p>
 												</div>
 											)}
-											{pkg.features.length > 0 && (
+											{packageFeatures.length > 0 && (
 												<ul class="home-package-features mt-5 space-y-2.5">
-													{pkg.features.map((feature) => (
+													{packageFeatures.map((feature) => (
 														<li class="flex items-start gap-2.5 text-sm text-stone-600">
 															<span class="home-package-feature-icon package-price-card__check" aria-hidden="true">
 																<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"></path></svg>
 															</span>
-															<span>{feature}</span>
+															<span>
+																{typeof feature === "string" ? (
+																	feature
+																) : (
+																	<>
+																		<strong class="block font-semibold text-sage-900">{feature.title}</strong>
+																		<span class="mt-0.5 block leading-relaxed text-stone-500">{feature.description}</span>
+																	</>
+																)}
+															</span>
 														</li>
 													))}
 												</ul>
 											)}
 											<div class="mt-auto pt-7">
 												<a
-													href={`/packages/${pkg.slug}`}
+													href={isBudgetPackage
+														? "/formulir-konsultasi"
+														: `/packages/${pkg.slug}`}
 													class:list={[
 														"home-package-cta package-price-card__button inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-colors",
 													]}
@@ -508,16 +605,11 @@ const heroBackground = sliderBanners.length
 													{t.homePackageViewDetails}
 													<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
 												</a>
-												<a
-													href="/formulir-konsultasi"
-													class="package-price-card__consult mt-3 flex items-center justify-center text-xs font-semibold transition"
-												>
-													{isID ? "Konsultasi paket" : "Ask about this package"}
-												</a>
 											</div>
 										</div>
-									</article>
-								))
+										</article>
+									);
+								})
 							}
 						</div>
 						<a
