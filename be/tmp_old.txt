@@ -1,0 +1,34 @@
+﻿        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        @foreach ($statCards as $card)
+        @php $cmp = $comparison[$card['key']] ?? null; @endphp
+        <div class="col-6 col-md-4">
+            <a href="{{ $filterUrl($card['filter']) }}" class="text-decoration-none payment-stat-link">
+                <div class="card analytics-stat-card payment-stat-card h-100" data-tone="{{ $card['tone'] }}">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                            <div class="min-w-0">
+                                <div class="analytics-stat-label mb-1">{{ $card['label'] }}</div>
+                                <div class="analytics-stat-value payment-stat-value">{{ $card['value'] }}</div>
+                            </div>
+                            <span class="stats-icon {{ $card['tone'] }} payment-stat-icon"><i class="bi {{ $card['icon'] }}"></i></span>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <div class="payment-stat-meta min-w-0">
+                                <span class="payment-stat-dot" aria-hidden="true"></span>
+                                <span class="text-truncate" title="{{ $card['hint'] }}">{{ $card['hint'] }}</span>
+                            </div>
+                            @if ($cmp)
+                            <span class="payment-delta payment-delta--{{ $cmp['direction'] }}" title="Periode sebelumnya: {{ $analytics['previous_period_label'] }}">
+                                <i class="bi {{ $cmp['direction'] === 'up' ? 'bi-arrow-up-right' : ($cmp['direction'] === 'down' ? 'bi-arrow-down-right' : 'bi-dash') }}"></i>{{ $cmp['label'] }}
+                            </span>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        @endforeach
+    </div>

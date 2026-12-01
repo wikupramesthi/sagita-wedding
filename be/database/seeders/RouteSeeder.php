@@ -344,7 +344,12 @@ class RouteSeeder extends Seeder
             ['route' => 'system-setting.update', 'permission_name' => 'system-setting.update'],
 
             ['route' => 'analytics.payments.index', 'permission_name' => 'analytics.payments.view'],
+            ['route' => 'analytics.payments.data', 'permission_name' => 'analytics.payments.view'],
+            ['route' => 'analytics.payments.filters.save', 'permission_name' => 'analytics.payments.view'],
+            ['route' => 'analytics.payments.filters.delete', 'permission_name' => 'analytics.payments.view'],
+            ['route' => 'analytics.payments.settings.update', 'permission_name' => 'analytics.payments.export'],
             ['route' => 'analytics.payments.export-csv', 'permission_name' => 'analytics.payments.export'],
+            ['route' => 'analytics.payments.export-xlsx', 'permission_name' => 'analytics.payments.export'],
             ['route' => 'analytics.payments.export-pdf', 'permission_name' => 'analytics.payments.export'],
         ]);
 

@@ -34,6 +34,19 @@ class SystemSetting extends Model
         'transfer_instructions',
         'proof_max_kb',
         'payment_expiry_minutes',
+        'payment_alert_enabled',
+        'payment_alert_pending_threshold',
+        'payment_alert_failed_threshold',
+        'payment_alert_success_rate_min',
+        'payment_alert_email',
+        'payment_alert_whatsapp',
+        'payment_report_enabled',
+        'payment_report_frequency',
+        'payment_report_time',
+        'payment_report_email',
+        'payment_report_whatsapp',
+        'payment_alert_last_sent_at',
+        'payment_report_last_sent_at',
     ];
 
     protected $casts = [
@@ -42,6 +55,13 @@ class SystemSetting extends Model
         'transfer_enabled' => 'boolean',
         'proof_max_kb' => 'integer',
         'payment_expiry_minutes' => 'integer',
+        'payment_alert_enabled' => 'boolean',
+        'payment_alert_pending_threshold' => 'integer',
+        'payment_alert_failed_threshold' => 'integer',
+        'payment_alert_success_rate_min' => 'integer',
+        'payment_report_enabled' => 'boolean',
+        'payment_alert_last_sent_at' => 'datetime',
+        'payment_report_last_sent_at' => 'datetime',
     ];
 
     protected $hidden = [

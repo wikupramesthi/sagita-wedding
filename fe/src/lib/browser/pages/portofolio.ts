@@ -257,68 +257,6 @@ if (panggung && produk.length && produk.length === lapis.length) {
 	else window.addEventListener("load", siapkanVideo, { once: true });
 }
 
-const sorotan = document.querySelector<HTMLElement>(".sw-ds-bb");
-const slide = [...document.querySelectorAll<HTMLElement>(".sw-ds-bb__slide")];
-const tombol = [
-	...document.querySelectorAll<HTMLButtonElement>(".sw-ds-bb__no"),
-];
-if (sorotan && slide.length > 1) {
-	let saatIni = Math.max(
-		0,
-		slide.findIndex((el) => el.classList.contains("sw-is-aktif")),
-	);
-	let lewat = 0;
-	let terlihat = true;
-	let fokus = false;
-	const jeda = () => fokus || !terlihat;
-	const perbaruiJeda = () => sorotan.classList.toggle("sw-is-jeda", jeda());
-	const gantiSlide = (indeks: number) => {
-		lewat = 0;
-		saatIni = (indeks + slide.length) % slide.length;
-		slide.forEach((el, i) => {
-			el.classList.toggle("sw-is-aktif", i === saatIni);
-			el.setAttribute("aria-hidden", i === saatIni ? "false" : "true");
-		});
-		tombol.forEach((el, i) => {
-			el.setAttribute("aria-pressed", i === saatIni ? "true" : "false");
-			el.querySelector(".sw-ds-bb__jalan")?.remove();
-			if (i === saatIni) {
-				const garis = document.createElement("span");
-				garis.className = "sw-ds-bb__jalan";
-				el.querySelector(".sw-ds-bb__garis")?.append(garis);
-			}
-		});
-	};
-	gantiSlide(saatIni);
-	perbaruiJeda();
-	tombol.forEach((el, i) => {
-		el.addEventListener("click", () => gantiSlide(i));
-	});
-	if (!reduceMotion) {
-		window.setInterval(() => {
-			if (jeda() || document.hidden) return;
-			lewat += 250;
-			if (lewat >= 9000) gantiSlide(saatIni + 1);
-		}, 250);
-	}
-	if ("IntersectionObserver" in window) {
-		new IntersectionObserver(([entri]) => {
-			terlihat = entri.isIntersecting;
-			perbaruiJeda();
-		}).observe(sorotan);
-	}
-	sorotan.addEventListener("focusin", (event) => {
-		if (fokusTerlihat(event.target)) {
-			fokus = true;
-			perbaruiJeda();
-		}
-	});
-	sorotan.addEventListener("focusout", () => {
-		fokus = false;
-		perbaruiJeda();
-	});
-}
-
 const artisPanggung = document.querySelector<HTMLElement>(
 	"[data-artis-panggung]",
 );

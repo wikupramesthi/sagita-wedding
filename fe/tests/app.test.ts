@@ -1125,7 +1125,7 @@ describe("pageScript wiring", () => {
 			res.text.match(
 				/<article data-home-package-type="budget"[\s\S]*?<\/article>/,
 			)?.[0] ?? "";
-		expect(centralPackage).toContain("Sesuai Budget Anda");
+		expect(centralPackage).toContain("SESUAI BUDGET ANDA");
 		expect(centralPackage).toContain("REKOMENDASI");
 		expect(centralPackage).toContain(
 			"Tim kami membantu membahas pilihan layanan dan cakupannya bersama Anda.",

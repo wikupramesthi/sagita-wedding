@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\ArticleController;
@@ -79,7 +79,7 @@ Route::get('/auth/google/callback', [GoogleController::class, 'handleGoogleCallb
 |--------------------------------------------------------------------------
 | Frontend di port/domain lain meneruskan cookie session browser ke
 | endpoint ini lewat server-to-server, jadi tidak ada CORS di sini.
-| Tanpa middleware 'auth' supaya selalu balik JSON 401 — bukan redirect
+| Tanpa middleware 'auth' supaya selalu balik JSON 401 â€” bukan redirect
 | ke halaman login Blade yang tidak berguna bagi Express.
 |
 */
@@ -201,7 +201,12 @@ Route::group(['middleware' => ['web', 'auth', InvalidateDashboardCache::class], 
     Route::get('system-setting', [SystemSettingController::class, 'index'])->name('system-setting.index');
     Route::put('system-setting', [SystemSettingController::class, 'update'])->name('system-setting.update');
     Route::get('analytics/payments', [PaymentAnalyticsController::class, 'index'])->name('analytics.payments.index');
+    Route::get('analytics/payments/data', [PaymentAnalyticsController::class, 'data'])->name('analytics.payments.data');
+    Route::post('analytics/payments/filters', [PaymentAnalyticsController::class, 'saveFilter'])->name('analytics.payments.filters.save');
+    Route::delete('analytics/payments/filters/{savedFilter}', [PaymentAnalyticsController::class, 'deleteFilter'])->name('analytics.payments.filters.delete');
+    Route::post('analytics/payments/settings', [PaymentAnalyticsController::class, 'updateSettings'])->name('analytics.payments.settings.update');
     Route::get('analytics/payments/export-csv', [PaymentAnalyticsController::class, 'exportCsv'])->name('analytics.payments.export-csv');
+    Route::get('analytics/payments/export-xlsx', [PaymentAnalyticsController::class, 'exportXlsx'])->name('analytics.payments.export-xlsx');
     Route::get('analytics/payments/export-pdf', [PaymentAnalyticsController::class, 'exportPdf'])->name('analytics.payments.export-pdf');
     Route::get('pengguna', [PenggunaController::class, 'index'])->name('pengguna.index');
     Route::get('/pengguna/export', [PenggunaController::class, 'export'])->name('pengguna.export');
@@ -429,3 +434,5 @@ Route::group(['middleware' => ['web', 'auth', InvalidateDashboardCache::class], 
 });
 
 require __DIR__.'/auth.php';
+
+
