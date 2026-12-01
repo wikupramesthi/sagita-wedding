@@ -84,7 +84,7 @@
         </div>
 
         {{-- Google --}}
-        <a href="{{ url('auth/google') }}"
+        <a href="{{ url('auth/google') }}" id="googleLoginPopup"
             class="app-card d-flex align-items-center justify-content-center gap-2 py-3 mb-2 text-decoration-none fw-semibold"
             style="color: var(--fg); font-size: 14px;">
             <svg width="18" height="18" viewBox="0 0 48 48">
@@ -107,6 +107,7 @@
 </section>
 
 @push('after-script')
+@include('auth.google-popup-script')
 <script>
     (function () {
         var eyeBtn = document.getElementById('eyeBtn');

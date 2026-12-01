@@ -13,6 +13,7 @@ use App\Observers\UserObserver;
 use App\Policies\OrderPolicy;
 use App\Services\BatchVersionService;
 use App\Services\EmailSettingService;
+use App\Services\SystemSettingService;
 use App\Services\WhatsApp\HttpWhatsAppGateway;
 use App\Services\WhatsApp\LinkWhatsAppGateway;
 use App\Services\WhatsApp\LogWhatsAppGateway;
@@ -58,6 +59,7 @@ class AppServiceProvider extends ServiceProvider
         User::observe(UserObserver::class);
 
         EmailSettingService::apply();
+        SystemSettingService::apply();
 
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(300)->by($request->ip());

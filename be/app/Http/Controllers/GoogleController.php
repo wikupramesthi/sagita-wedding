@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\View\View;
 use Laravel\Socialite\Facades\Socialite;
 use Spatie\Permission\Models\Role;
 
@@ -13,11 +15,37 @@ class GoogleController extends Controller
 {
     public function redirectToGoogle(Request $request)
     {
+        $callbackUrl = (string) config('services.google.redirect');
+        $callback = parse_url($callbackUrl);
+        $callbackHost = $callback['host'] ?? null;
+        $localHosts = ['localhost', '127.0.0.1'];
+
+        if (app()->environment('local')
+            && in_array($request->getHost(), $localHosts, true)
+            && in_array($callbackHost, $localHosts, true)
+            && $request->getHost() !== $callbackHost) {
+            $callbackOrigin = ($callback['scheme'] ?? 'http').'://'.$callbackHost;
+            if (isset($callback['port'])) {
+                $callbackOrigin .= ':'.$callback['port'];
+            }
+
+            $query = $request->query();
+            $queryString = $query ? '?'.http_build_query($query) : '';
+
+            return redirect()->to($callbackOrigin.'/auth/google'.$queryString);
+        }
+
         // Ingat tujuan setelah login (mis. FE booking page) agar callback bisa
         // mengembalikannya. Hanya simpan URL yang aman (relative atau FRONTEND_URL).
-        $redirect = $request->query('redirect');
+        $redirect = $request->input('redirect', $request->query('redirect'));
         if ($redirect && $this->isSafeRedirect($redirect)) {
             $request->session()->put('google_redirect', $redirect);
+        }
+
+        if ($request->boolean('popup')) {
+            $request->session()->put('google_popup', true);
+        } else {
+            $request->session()->forget('google_popup');
         }
 
         return Socialite::driver('google')->redirect();
@@ -29,13 +57,19 @@ class GoogleController extends Controller
             $googleUser = Socialite::driver('google')->user();
 
             if (! $googleUser->getEmail()) {
-                return redirect()->route('login')
-                    ->with('error', 'Login Google gagal. Google tidak memberikan alamat email. Silakan coba lagi.');
+                return $this->googleCallbackFailure(
+                    $request,
+                    'Login Google gagal. Google tidak memberikan alamat email. Silakan coba lagi.'
+                );
             }
 
-            if (! filter_var($googleUser->getRaw()['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
-                return redirect()->route('login')
-                    ->with('error', 'Login Google gagal. Gunakan akun dengan alamat email yang sudah terverifikasi.');
+            $googleProfile = $googleUser->getRaw();
+            $emailVerified = $googleProfile['email_verified'] ?? $googleProfile['verified_email'] ?? false;
+            if (! filter_var($emailVerified, FILTER_VALIDATE_BOOLEAN)) {
+                return $this->googleCallbackFailure(
+                    $request,
+                    'Login Google gagal. Gunakan akun dengan alamat email yang sudah terverifikasi.'
+                );
             }
 
             // Cek user berdasarkan email
@@ -84,6 +118,14 @@ class GoogleController extends Controller
             Auth::login($user);
             $request->session()->regenerate();
 
+            if ($request->session()->pull('google_popup')) {
+                return view('auth.google-popup-complete', [
+                    'success' => true,
+                    'message' => '',
+                    'redirect' => route('dashboard.index'),
+                ]);
+            }
+
             // Kembali ke FE jika login dimulai dari sana (?redirect=...).
             $redirect = $request->session()->pull('google_redirect');
             if ($redirect && $this->isSafeRedirect($redirect)) {
@@ -98,9 +140,24 @@ class GoogleController extends Controller
                 'exception' => get_class($e),
             ]);
 
-            return redirect()->route('login')
-                ->with('error', 'Login Google gagal. Pastikan alamat pengalihan sudah terdaftar di Google Console, lalu coba lagi.');
+            return $this->googleCallbackFailure(
+                $request,
+                'Login Google gagal. Pastikan alamat pengalihan sudah terdaftar di Google Console, lalu coba lagi.'
+            );
         }
+    }
+
+    private function googleCallbackFailure(Request $request, string $message): RedirectResponse|View
+    {
+        if ($request->session()->pull('google_popup')) {
+            return view('auth.google-popup-complete', [
+                'success' => false,
+                'message' => $message,
+                'redirect' => '',
+            ]);
+        }
+
+        return redirect()->route('login')->with('error', $message);
     }
 
     /**

@@ -51,6 +51,8 @@ class MenuSeeder extends Seeder
                 ['name' => 'Menu Manager', 'route' => 'menu.index', 'permission_name' => 'menu-group.index', 'position' => 3],
                 ['name' => 'Website Identity', 'route' => 'website-identity.index', 'permission_name' => 'website-identity.index', 'position' => 99],
                 ['name' => 'Pengaturan Email', 'route' => 'email-setting.index', 'permission_name' => 'email-setting.index', 'position' => 1],
+                ['name' => 'Pengaturan Pembayaran', 'route' => 'system-setting.index', 'permission_name' => 'system-setting.index', 'position' => 2],
+                ['name' => 'Laporan Pembayaran', 'route' => 'analytics.payments.index', 'permission_name' => 'analytics.payments.view', 'position' => 3],
             ],
             'orders.index' => [
                 ['name' => 'Daftar Pesanan', 'route' => 'orders.index', 'permission_name' => 'orders.index', 'position' => 2],

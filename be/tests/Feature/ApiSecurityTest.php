@@ -126,8 +126,9 @@ class ApiSecurityTest extends TestCase
             'nickname' => 'tester',
             'name' => 'Tester',
             'email' => 'google-user@example.test',
+            'email_verified' => true,
             'avatar' => 'https://example.test/avatar.png',
-        ]);
+        ])->setRaw(['email_verified' => true]);
         Socialite::fake('google', $googleUser);
 
         $this->withSession(['google_redirect' => 'https://frontend.test/venues'])

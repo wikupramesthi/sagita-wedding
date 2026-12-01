@@ -339,6 +339,13 @@ class RouteSeeder extends Seeder
 
             ['route' => 'email-setting.index', 'permission_name' => 'email-setting.index'],
             ['route' => 'email-setting.update', 'permission_name' => 'email-setting.update'],
+
+            ['route' => 'system-setting.index', 'permission_name' => 'system-setting.index'],
+            ['route' => 'system-setting.update', 'permission_name' => 'system-setting.update'],
+
+            ['route' => 'analytics.payments.index', 'permission_name' => 'analytics.payments.view'],
+            ['route' => 'analytics.payments.export-csv', 'permission_name' => 'analytics.payments.export'],
+            ['route' => 'analytics.payments.export-pdf', 'permission_name' => 'analytics.payments.export'],
         ]);
 
         $this->deduplicateRoutes();
