@@ -13,6 +13,7 @@ class PaymentAnalyticsService
     public const METHODS = ['midtrans', 'qris_manual', 'transfer_manual', 'lainnya'];
     public const STATUSES = ['paid', 'pending', 'failed'];
     public const VERIFICATIONS = ['pending_review', 'accepted', 'rejected', 'none'];
+    public const AGINGS = ['over_24h', 'over_48h'];
     public const MAX_ROWS = 10000;
 
     public function normalizeFilters(array $filters): array
@@ -23,17 +24,23 @@ class PaymentAnalyticsService
         $method = (string) ($filters['method'] ?? 'all');
         $status = (string) ($filters['status'] ?? 'all');
         $verification = (string) ($filters['verification'] ?? 'all');
+        $aging = (string) ($filters['aging'] ?? 'all');
         $q = trim((string) ($filters['q'] ?? ''));
         $amountMin = $this->parseAmount($filters['amount_min'] ?? null);
         $amountMax = $this->parseAmount($filters['amount_max'] ?? null);
         if ($amountMin !== null && $amountMax !== null && $amountMin > $amountMax) { [$amountMin, $amountMax] = [$amountMax, $amountMin]; }
+        $compareFrom = $this->parseDate($filters['compare_from'] ?? null);
+        $compareTo = $this->parseDate($filters['compare_to'] ?? null);
+        if ($compareFrom && $compareTo && $compareFrom->gt($compareTo)) { [$compareFrom, $compareTo] = [$compareTo, $compareFrom]; }
         return [
             'from' => $from->toDateString(), 'to' => $to->toDateString(),
             'from_label' => $from->translatedFormat('d M Y'), 'to_label' => $to->translatedFormat('d M Y'),
             'method' => in_array($method, self::METHODS, true) ? $method : 'all',
             'status' => in_array($status, self::STATUSES, true) ? $status : 'all',
             'verification' => in_array($verification, self::VERIFICATIONS, true) ? $verification : 'all',
+            'aging' => in_array($aging, self::AGINGS, true) ? $aging : 'all',
             'q' => mb_substr($q, 0, 100), 'amount_min' => $amountMin, 'amount_max' => $amountMax,
+            'compare_from' => $compareFrom?->toDateString(), 'compare_to' => $compareTo?->toDateString(),
         ];
     }
 
@@ -48,6 +55,7 @@ class PaymentAnalyticsService
         $previousRows = $this->queryRows($previousFilters, $labels);
         $previousSummary = $this->buildSummary($previousRows, $previousFilters);
         $methods = $this->methodStats($rows, $labels, $setting);
+        $refunds = $this->refundRows($filters);
         return [
             'filters' => $filters, 'previous_filters' => $previousFilters,
             'period_label' => $filters['from_label'].' — '.$filters['to_label'],
@@ -58,6 +66,7 @@ class PaymentAnalyticsService
             'status_distribution' => $this->statusDistribution($summary),
             'recent' => $rows->take(10)->all(), 'rows' => $rows,
             'action_queue' => $this->actionQueue($rows),
+            'refunds' => $refunds,
             'insights' => $this->insights($summary, $methods),
             'alerts' => $this->alerts($summary, $setting),
             'truncated' => $rows->count() >= self::MAX_ROWS,
@@ -103,7 +112,7 @@ class PaymentAnalyticsService
         try {
             return (float) OrderCancellationRequest::query()
                 ->where('status', 'approved')
-                ->where('refund_status', 'transferred')
+                ->whereIn('refund_status', ['transferred','refunded','completed'])
                 ->whereBetween(DB::raw('COALESCE(refund_recorded_at, reviewed_at, updated_at)'), [$filters['from'].' 00:00:00', $filters['to'].' 23:59:59'])
                 ->sum('refund_amount');
         } catch (\Throwable) { return 0.0; }
@@ -111,11 +120,12 @@ class PaymentAnalyticsService
 
     private function queryRows(array $filters, array $labels)
     {
-        $payments = Payment::query()->select(['uuid','order_uuid','payment_gateway','payment_type','status','verification_status','amount','gross_amount','paid_at','created_at','proof_image_path'])
+        $payments = Payment::query()->select(['uuid','order_uuid','payment_gateway','payment_type','status','verification_status','amount','gross_amount','paid_at','created_at','proof_image_path','verified_by','verified_at'])
             ->with('order:uuid,order_number,status,total_amount,amount')
             ->whereBetween(DB::raw('COALESCE(paid_at, created_at)'), [$filters['from'].' 00:00:00', $filters['to'].' 23:59:59'])
             ->orderByDesc(DB::raw('COALESCE(paid_at, created_at)'))->limit(self::MAX_ROWS)->get();
-        return $payments->map(fn (Payment $payment): array => $this->paymentRow($payment, $labels))->filter(fn (array $row): bool => $this->matchesFilters($row, $filters))->values();
+        $auditMap = $this->auditMap($payments->pluck('uuid')->all());
+        return $payments->map(fn (Payment $payment): array => $this->paymentRow($payment, $labels, $auditMap[$payment->uuid] ?? []))->filter(fn (array $row): bool => $this->matchesFilters($row, $filters))->values();
     }
 
     private function matchesFilters(array $row, array $filters): bool
@@ -123,11 +133,13 @@ class PaymentAnalyticsService
         if ($filters['method'] !== 'all' && $row['method'] !== $filters['method']) return false;
         if ($filters['status'] !== 'all' && $row['status'] !== $filters['status']) return false;
         if ($filters['verification'] !== 'all' && $row['verification'] !== $filters['verification']) return false;
+        if (($filters['aging'] ?? 'all') === 'over_24h' && !($row['status'] === 'pending' && ($row['age_hours'] ?? 0) >= 24)) return false;
+        if (($filters['aging'] ?? 'all') === 'over_48h' && !($row['status'] === 'pending' && ($row['age_hours'] ?? 0) >= 48)) return false;
         if ($filters['amount_min'] !== null && $row['amount'] < $filters['amount_min']) return false;
         if ($filters['amount_max'] !== null && $row['amount'] > $filters['amount_max']) return false;
         if ($filters['q'] !== '') {
             $needle = mb_strtolower($filters['q']);
-            $haystack = mb_strtolower(implode(' ', [$row['order'], $row['uuid'], $row['method_label'], $row['status_label'], $row['verification_label']]));
+            $haystack = mb_strtolower(implode(' ', [$row['order'], $row['uuid'], $row['method_label'], $row['status_label'], $row['verification_label'], $row['aging_bucket'] ?? '']));
             if (! str_contains($haystack, $needle)) return false;
         }
         return true;
@@ -135,9 +147,12 @@ class PaymentAnalyticsService
 
     private function previousPeriodFilters(array $filters): array
     {
+        if (!empty($filters['compare_from']) && !empty($filters['compare_to'])) {
+            return $this->normalizeFilters(array_merge($filters, ['from' => $filters['compare_from'], 'to' => $filters['compare_to'], 'compare_from' => null, 'compare_to' => null]));
+        }
         $from = Carbon::parse($filters['from'])->startOfDay(); $to = Carbon::parse($filters['to'])->endOfDay();
         $days = $from->diffInDays($to) + 1; $prevTo = $from->copy()->subDay()->endOfDay(); $prevFrom = $prevTo->copy()->subDays($days - 1)->startOfDay();
-        return $this->normalizeFilters(array_merge($filters, ['from' => $prevFrom->toDateString(), 'to' => $prevTo->toDateString()]));
+        return $this->normalizeFilters(array_merge($filters, ['from' => $prevFrom->toDateString(), 'to' => $prevTo->toDateString(), 'compare_from' => null, 'compare_to' => null]));
     }
 
     private function comparison(array $current, array $previous): array
@@ -167,8 +182,27 @@ class PaymentAnalyticsService
 
     private function actionQueue($rows): array
     {
-        $pendingManual = $rows->filter(fn (array $row) => $row['status'] === 'pending' && in_array($row['method'], ['qris_manual', 'transfer_manual'], true))->take(8)->values()->all();
-        return ['pending_manual' => $pendingManual, 'pending_manual_count' => $rows->filter(fn (array $row) => $row['status'] === 'pending' && in_array($row['method'], ['qris_manual', 'transfer_manual'], true))->count()];
+        $pending = $rows->filter(fn (array $row) => $row['status'] === 'pending' && in_array($row['method'], ['qris_manual', 'transfer_manual'], true))
+            ->sortByDesc('age_hours')->values();
+        return ['pending_manual' => $pending->take(10)->all(), 'pending_manual_count' => $pending->count(), 'overdue_24' => $pending->where('age_hours', '>=', 24)->count(), 'overdue_48' => $pending->where('age_hours', '>=', 48)->count()];
+    }
+
+    private function refundRows(array $filters): array
+    {
+        try {
+            return OrderCancellationRequest::query()->with('order:uuid,order_number')
+                ->whereIn('refund_status', ['pending','transferred','refunded','completed','not_applicable'])
+                ->where('refund_amount', '>', 0)
+                ->whereBetween(DB::raw('COALESCE(refund_recorded_at, reviewed_at, updated_at)'), [$filters['from'].' 00:00:00', $filters['to'].' 23:59:59'])
+                ->latest('updated_at')->limit(20)->get()->map(fn($r)=>[
+                    'order' => $r->order?->order_number ?: '-',
+                    'order_url' => $r->order_uuid ? route('orders.show', $r->order_uuid) : null,
+                    'amount' => (float) $r->refund_amount,
+                    'status' => $r->refund_status,
+                    'reference' => $r->refund_reference,
+                    'date' => optional($r->refund_recorded_at ?: $r->reviewed_at ?: $r->updated_at)->translatedFormat('d M Y H:i'),
+                ])->all();
+        } catch (\Throwable) { return []; }
     }
 
     private function insights(array $summary, array $methods): array
@@ -194,10 +228,12 @@ class PaymentAnalyticsService
         return $issues;
     }
 
-    private function paymentRow(Payment $payment, array $labels): array
+    private function paymentRow(Payment $payment, array $labels, array $audit = []): array
     {
         $date = Carbon::parse($payment->paid_at ?? $payment->created_at);
         $method = $this->classifyMethod($payment); $status = $this->classifyStatus($payment); $verification = $this->classifyVerification($payment);
+        $ageHours = $status === 'pending' ? round(now()->diffInMinutes($date) / 60, 1) : 0;
+        $agingBucket = $status !== 'pending' ? '-' : ($ageHours >= 48 ? 'Kritis >48 jam' : ($ageHours >= 24 ? 'Terlambat >24 jam' : ($ageHours >= 2 ? '2-24 jam' : '<2 jam')));
         return [
             'uuid' => $payment->uuid, 'order_uuid' => $payment->order_uuid, 'date' => $date->toDateString(), 'time' => $date->translatedFormat('d M Y H:i'),
             'method' => $method, 'method_label' => $labels[$method], 'status' => $status, 'status_label' => $this->statusLabel($status),
@@ -205,6 +241,9 @@ class PaymentAnalyticsService
             'order_url' => $payment->order_uuid ? route('orders.show', $payment->order_uuid) : null,
             'proof_url' => ($payment->order_uuid && $payment->proof_image_path) ? route('orders.payments.proof', [$payment->order_uuid, $payment->uuid]) : null,
             'verification' => $verification, 'verification_label' => $this->verificationLabel($verification), 'has_proof' => (bool) $payment->proof_image_path,
+            'age_hours' => $ageHours, 'aging_bucket' => $agingBucket,
+            'verified_by' => $payment->verified_by, 'verified_at' => $payment->verified_at?->translatedFormat('d M Y H:i'),
+            'audit_by' => $audit['by'] ?? null, 'audit_at' => $audit['at'] ?? null, 'audit_event' => $audit['event'] ?? null,
         ];
     }
 
@@ -248,6 +287,22 @@ class PaymentAnalyticsService
 
     private function dailyTrend($rows): array
     { return $rows->groupBy('date')->map(function ($items, string $date): array { $paidRows=$items->where('status','paid'); return ['date'=>$date,'label'=>Carbon::parse($date)->translatedFormat('d M'),'transactions'=>$items->count(),'paid'=>$paidRows->count(),'amount'=>round((float)$paidRows->sum('amount'),2)]; })->sortKeys()->values()->all(); }
+
+    private function auditMap(array $paymentUuids): array
+    {
+        if (empty($paymentUuids)) return [];
+        try {
+            $logs = \App\Models\AuditLog::query()->where('auditable_type', \App\Models\Payment\Payment::class)
+                ->whereIn('auditable_id', $paymentUuids)->latest('created_at')->get(['auditable_id','user_name','event','created_at']);
+            $map = [];
+            foreach ($logs as $log) {
+                if (isset($map[$log->auditable_id])) continue;
+                $event = match($log->event){'approved'=>'Diterima','rejected'=>'Ditolak','updated'=>'Diperbarui',default=>(string)$log->event};
+                $map[$log->auditable_id] = ['by' => $log->user_name ?: 'Sistem', 'at' => optional($log->created_at)->translatedFormat('d M Y H:i'), 'event' => $event];
+            }
+            return $map;
+        } catch (\Throwable) { return []; }
+    }
 
     private function parseDate(mixed $value): ?Carbon { if (blank($value)) return null; try { return Carbon::parse((string) $value)->startOfDay(); } catch (\Throwable) { return null; } }
     private function parseAmount(mixed $value): ?float { if (blank($value)) return null; $num=preg_replace('/[^0-9.]/','',(string)$value); return $num===''?null:round((float)$num,2); }

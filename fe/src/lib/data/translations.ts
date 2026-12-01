@@ -43,10 +43,6 @@ const faqPageEn = {
 	emptyTitle: "No matching questions",
 	emptyDesc: "Try another search term or explore a different category.",
 	reset: "Clear filters",
-	stillTitle: "Your day deserves a plan that feels like you.",
-	stillDesc:
-		"Tell us what you have in mind. We’ll listen, answer your questions, and help you decide what comes next.",
-	stillBtn: "Talk with our team",
 };
 
 const vendorsPageEn = {
@@ -1229,10 +1225,6 @@ const rawTranslations = {
 			emptyTitle: "Tidak ada pertanyaan yang cocok",
 			emptyDesc: "Coba kata kunci lain atau jelajahi kategori yang berbeda.",
 			reset: "Hapus filter",
-			stillTitle: "Rencanakan hari yang terasa seperti Anda.",
-			stillDesc:
-				"Ceritakan gambaran perayaan yang Anda inginkan. Kami siap mendengarkan, menjawab pertanyaan, dan membantu menentukan langkah berikutnya.",
-			stillBtn: "Bicarakan dengan tim kami",
 		},
 		vendorsPage: {
 			eyebrow: "DIREKTORI VENDOR PERNIKAHAN",

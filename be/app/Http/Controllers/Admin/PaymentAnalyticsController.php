@@ -20,10 +20,17 @@ class PaymentAnalyticsController extends Controller
     public function index(Request $request)
     {
         abort_unless(auth()->user()?->can('analytics.payments.view'), 404);
-        $analytics = $this->analytics->summary($this->validateFilters($request));
+        if ($request->boolean('clear')) { session()->forget('payment_analytics_filters'); return redirect()->route('analytics.payments.index'); }
+        $filters = $this->validateFilters($request);
+        $hasFilterInput = $request->hasAny(['from','to','method','status','verification','aging','q','amount_min','amount_max','compare_from','compare_to','preset']);
+        if (! $hasFilterInput && session()->has('payment_analytics_filters')) {
+            $filters = $this->analytics->normalizeFilters(session('payment_analytics_filters', []));
+        }
+        session(['payment_analytics_filters' => $filters]);
+        $analytics = $this->analytics->summary($filters);
         $savedFilters = PaymentAnalyticsSavedFilter::query()->where('user_uuid', auth()->user()->uuid)->latest()->get();
         $settings = SystemSetting::query()->first();
-        return view('pages.analytics.payments.index', ['title' => 'Analytics Pembayaran', 'analytics' => $analytics, 'savedFilters' => $savedFilters, 'settings' => $settings]);
+        return view('pages.analytics.payments.index', ['title' => 'Analytics Pembayaran', 'analytics' => $analytics, 'savedFilters' => $savedFilters, 'settings' => $settings, 'generatedAt' => now()]);
     }
 
     public function data(Request $request)
@@ -67,7 +74,14 @@ class PaymentAnalyticsController extends Controller
             'payment_report_whatsapp' => ['nullable', 'string', 'max:30'],
         ]);
         foreach (['payment_alert_enabled','payment_report_enabled'] as $bool) { $data[$bool] = $request->boolean($bool); }
+        if (($data['payment_alert_enabled'] ?? false) && blank($data['payment_alert_email'] ?? null) && blank($data['payment_alert_whatsapp'] ?? null)) {
+            return back()->withErrors(['payment_alert_email' => 'Isi email atau WhatsApp alert saat alert diaktifkan.'])->withInput();
+        }
+        if (($data['payment_report_enabled'] ?? false) && blank($data['payment_report_email'] ?? null) && blank($data['payment_report_whatsapp'] ?? null)) {
+            return back()->withErrors(['payment_report_email' => 'Isi email atau WhatsApp laporan saat laporan terjadwal diaktifkan.'])->withInput();
+        }
         SystemSetting::singleton()->forceFill($data)->save();
+        try { \App\Models\AuditLog::create(['user_uuid'=>auth()->user()?->uuid,'user_name'=>auth()->user()?->name,'user_email'=>auth()->user()?->email,'event'=>'updated','auditable_type'=>\App\Models\SystemSetting::class,'auditable_id'=>SystemSetting::singleton()->uuid,'auditable_label'=>'Payment Analytics Alert/Report Settings','new_values'=>$data,'url'=>$request->fullUrl(),'ip_address'=>$request->ip(),'user_agent'=>$request->userAgent()]); } catch (\Throwable) {}
         return back()->with('success', 'Pengaturan alert/laporan disimpan.');
     }
 
@@ -99,13 +113,65 @@ class PaymentAnalyticsController extends Controller
         return Pdf::loadView('pages.analytics.payments.laporan', ['analytics' => $analytics])->setPaper('a4', 'landscape')->download('laporan-pembayaran-'.$analytics['filters']['from'].'-'.$analytics['filters']['to'].'.pdf');
     }
 
+    public function bulkVerify(Request $request)
+    {
+        abort_unless(auth()->user()?->can('analytics.payments.export'), 404);
+        $data = $request->validate([
+            'payment_uuids' => ['required', 'array', 'min:1'],
+            'payment_uuids.*' => ['uuid'],
+            'action' => ['required', Rule::in(['accept','reject'])],
+        ]);
+        $status = $data['action'] === 'accept' ? 'approved' : 'rejected';
+        $payments = \App\Models\Payment\Payment::query()->whereIn('uuid', $data['payment_uuids'])->get();
+        $accepted = 0; $rejected = 0; $total = 0;
+        foreach ($payments as $payment) {
+            $payment->forceFill(['verification_status' => $status, 'verified_by' => auth()->id(), 'verified_at' => now()])->save();
+            $total += (float) ($payment->gross_amount ?: $payment->amount ?: 0);
+            $data['action'] === 'accept' ? $accepted++ : $rejected++;
+            try { \App\Models\AuditLog::create(['user_uuid'=>auth()->user()?->uuid,'user_name'=>auth()->user()?->name,'user_email'=>auth()->user()?->email,'event'=>$data['action']==='accept'?'approved':'rejected','auditable_type'=>\App\Models\Payment\Payment::class,'auditable_id'=>$payment->uuid,'auditable_label'=>$payment->order?->order_number ?: $payment->uuid,'new_values'=>['verification_status'=>$status,'bulk'=>true,'amount'=>(float)($payment->gross_amount?:$payment->amount?:0)],'url'=>$request->fullUrl(),'ip_address'=>$request->ip(),'user_agent'=>$request->userAgent()]); } catch (\Throwable) {}
+        }
+        $msg = $accepted ? "$accepted pembayaran diterima" : "$rejected pembayaran ditolak";
+        return back()->with('success', $msg.' (total Rp '.number_format($total,0,',','.').').');
+    }
+
+    public function exportAsync(Request $request)
+    {
+        abort_unless(auth()->user()?->can('analytics.payments.export'), 404);
+        $filters = $this->validateFilters($request);
+        $summary = $this->analytics->summary($filters);
+        $export = \App\Models\PaymentAnalyticsExport::create([
+            'user_uuid' => auth()->user()->uuid, 'status' => 'processing', 'filters' => $filters, 'period_label' => $summary['period_label'] ?? '-',
+        ]);
+        \App\Jobs\ExportPaymentAnalyticsJob::dispatch(auth()->user()->uuid, $filters, $export->uuid);
+        if ($request->expectsJson()) return response()->json(['ok'=>true,'uuid'=>$export->uuid]);
+        return back()->with('success', 'Ekspor sedang diproses. Anda akan menerima notifikasi saat file siap diunduh.');
+    }
+
+    public function exportStatus(Request $request)
+    {
+        abort_unless(auth()->user()?->can('analytics.payments.export'), 404);
+        $exports = \App\Models\PaymentAnalyticsExport::query()->where('user_uuid', auth()->user()->uuid)->latest()->limit(5)->get()
+            ->map(fn($e)=>['uuid'=>$e->uuid,'status'=>$e->status,'file_name'=>$e->file_name,'period_label'=>$e->period_label,'error_message'=>$e->error_message,'created_at'=>$e->created_at?->translatedFormat('d M Y H:i'),'completed_at'=>$e->completed_at?->translatedFormat('d M Y H:i'),'download_url'=>$e->status==='ready'?route('analytics.payments.export-download',$e->uuid):null]);
+        return response()->json(['data'=>$exports]);
+    }
+
+    public function exportDownload(string $export)
+    {
+        abort_unless(auth()->user()?->can('analytics.payments.export'), 404);
+        $row = \App\Models\PaymentAnalyticsExport::query()->where('uuid',$export)->where('user_uuid',auth()->user()->uuid)->firstOrFail();
+        abort_unless($row->status==='ready' && $row->file_path && \Illuminate\Support\Facades\Storage::disk('local')->exists($row->file_path), 404);
+        return \Illuminate\Support\Facades\Storage::disk('local')->download($row->file_path, $row->file_name ?: basename($row->file_path));
+    }
+
     private function validateFilters(Request $request): array
     {
         return $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d'],
+            'compare_from' => ['nullable', 'date_format:Y-m-d'], 'compare_to' => ['nullable', 'date_format:Y-m-d'],
             'method' => ['nullable', Rule::in(array_merge(PaymentAnalyticsService::METHODS, ['all']))],
             'status' => ['nullable', Rule::in(array_merge(PaymentAnalyticsService::STATUSES, ['all']))],
             'verification' => ['nullable', Rule::in(array_merge(PaymentAnalyticsService::VERIFICATIONS, ['all']))],
+            'aging' => ['nullable', Rule::in(array_merge(PaymentAnalyticsService::AGINGS, ['all']))],
             'q' => ['nullable', 'string', 'max:100'],
             'amount_min' => ['nullable', 'numeric', 'min:0'], 'amount_max' => ['nullable', 'numeric', 'min:0'],
             'per_page' => ['nullable', 'integer', 'in:10,15,25,50,100'], 'page' => ['nullable', 'integer', 'min:1'],

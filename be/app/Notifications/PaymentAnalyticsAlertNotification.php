@@ -12,7 +12,12 @@ class PaymentAnalyticsAlertNotification extends Notification
 
     public function __construct(public array $payload) {}
 
-    public function via(object $notifiable): array { return ['mail', 'database']; }
+    public function via(object $notifiable): array
+    {
+        $channels = ['mail', 'database'];
+        if (config('whatsapp.enabled')) $channels[] = \App\Notifications\Channels\WhatsAppChannel::class;
+        return $channels;
+    }
 
     public function toMail(object $notifiable): MailMessage
     {
@@ -21,6 +26,13 @@ class PaymentAnalyticsAlertNotification extends Notification
         $mail->line('Periode: '.($this->payload['period'] ?? '-'));
         $mail->action('Buka Analytics Pembayaran', route('analytics.payments.index'));
         return $mail;
+    }
+
+    public function toWhatsApp(object $notifiable): array
+    {
+        $to = is_array($notifiable) ? ($notifiable['whatsapp'] ?? null) : (method_exists($notifiable, 'routeNotificationForWhatsApp') ? $notifiable->routeNotificationForWhatsApp() : null);
+        $msg = "*Alert Analytics Pembayaran*\n".implode("\n", array_map(fn($i)=>"- {$i}", $this->payload['issues'] ?? []))."\nPeriode: ".($this->payload['period'] ?? '-')."\n".route('analytics.payments.index');
+        return ['to' => $to, 'message' => $msg];
     }
 
     public function toArray(object $notifiable): array

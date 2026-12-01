@@ -900,6 +900,33 @@ describe("pageScript wiring", () => {
 		expect(res.text).not.toContain("6289666613131");
 	});
 
+	it("FAQ menampilkan CTA portofolio paling bawah dalam kedua bahasa", async () => {
+		for (const [locale, title] of [
+			["id", ["Ciptakan", "Momen Indah", "di Hari Istimewa"]],
+			["en", ["Create", "Beautiful Moments", "on Your Special Day"]],
+		] as const) {
+			const path = locale === "id" ? "/faq" : "/faq?lang=en";
+			const res = await request(app)
+				.get(path)
+				.set("Cookie", `locale=${locale}`);
+
+			expect(res.status).toBe(200);
+			expect(res.text).toContain('id="faqClosingTitle"');
+			expect(res.text.indexOf('id="faqClosingTitle"')).toBeGreaterThan(
+				res.text.lastIndexOf('id="faqEmpty"'),
+			);
+			expect(res.text).not.toContain(
+				"Rencanakan hari yang terasa seperti Anda.",
+			);
+			expect(res.text).not.toContain(
+				"Your day deserves a plan that feels like you.",
+			);
+			for (const text of title) expect(res.text).toContain(text);
+			expect(res.text).toContain('src="/img/bg-about.webp"');
+			expect(res.text).toContain('href="/formulir-konsultasi"');
+		}
+	});
+
 	it("beranda menampilkan venue dari data batch", async () => {
 		const res = await request(app).get("/").set("Cookie", "locale=id");
 		expect(res.text).toMatch(/<h1\b[^>]*>/);
