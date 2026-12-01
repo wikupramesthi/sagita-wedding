@@ -49,55 +49,56 @@
         </div>
     </div>
 
+    <hr class="my-4 border-primary">
     @if ($summary['truncated'])
     <div class="alert alert-warning small" role="alert">
         Data ditampilkan maksimal {{ number_format(\App\Services\Analytics\PaymentAnalyticsService::MAX_ROWS) }} transaksi terakhir. Persempit rentang tanggal untuk laporan yang lebih lengkap.
     </div>
     @endif
 
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-lg-2">
-            <div class="card border-0 shadow-sm h-100">
+    <div class="row g-3 mb-4 bg-light">
+        <div class="col-6 col-lg-3">
+            <div class="card border rounded shadow-sm h-100">
                 <div class="card-body py-3">
                     <div class="text-body-secondary small">Total Transaksi</div>
                     <div class="h4 mb-0 fw-bold">{{ number_format($summary['total']) }}</div>
                 </div>
             </div>
         </div>
-        <div class="col-6 col-lg-2">
-            <div class="card border-0 shadow-sm h-100">
+        <div class="col-6 col-lg-3">
+            <div class="card border rounded shadow-sm h-100">
                 <div class="card-body py-3">
                     <div class="text-body-secondary small">Lunas</div>
                     <div class="h4 mb-0 fw-bold text-success">{{ number_format($summary['paid']) }}</div>
                 </div>
             </div>
         </div>
-        <div class="col-6 col-lg-2">
-            <div class="card border-0 shadow-sm h-100">
+        <div class="col-6 col-lg-3">
+            <div class="card border rounded shadow-sm h-100">
                 <div class="card-body py-3">
                     <div class="text-body-secondary small">Menunggu</div>
                     <div class="h4 mb-0 fw-bold text-warning">{{ number_format($summary['pending']) }}</div>
                 </div>
             </div>
         </div>
-        <div class="col-6 col-lg-2">
-            <div class="card border-0 shadow-sm h-100">
+        <div class="col-6 col-lg-3">
+            <div class="card border rounded shadow-sm h-100">
                 <div class="card-body py-3">
                     <div class="text-body-secondary small">Gagal</div>
                     <div class="h4 mb-0 fw-bold text-danger">{{ number_format($summary['failed']) }}</div>
                 </div>
             </div>
         </div>
-        <div class="col-6 col-lg-2">
-            <div class="card border-0 shadow-sm h-100">
+        <div class="col-6 col-lg-3">
+            <div class="card border rounded shadow-sm h-100">
                 <div class="card-body py-3">
                     <div class="text-body-secondary small">Omzet Lunas</div>
                     <div class="h5 mb-0 fw-bold">Rp {{ number_format($summary['amount'], 0, ',', '.') }}</div>
                 </div>
             </div>
         </div>
-        <div class="col-6 col-lg-2">
-            <div class="card border-0 shadow-sm h-100">
+        <div class="col-6 col-lg-3">
+            <div class="card border rounded shadow-sm h-100">
                 <div class="card-body py-3">
                     <div class="text-body-secondary small">Tingkat Berhasil</div>
                     <div class="h4 mb-0 fw-bold">{{ $summary['success_rate'] }}%</div>

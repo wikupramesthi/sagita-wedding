@@ -97,6 +97,7 @@ class PaymentAnalyticsService
             'methods' => $this->methodStats($rows, $labels, $setting),
             'trend' => $this->dailyTrend($rows),
             'recent' => $rows->take(10)->all(),
+            'rows' => $rows,
         ];
     }
 
@@ -123,7 +124,7 @@ class PaymentAnalyticsService
             $rows[] = ['Tren Harian', $day['date'], $day['transactions'], $day['paid'], $day['amount'], ''];
         }
 
-        foreach ($analytics['recent'] as $payment) {
+        foreach ($analytics['rows'] as $payment) {
             $rows[] = [
                 'Transaksi',
                 $payment['date'],

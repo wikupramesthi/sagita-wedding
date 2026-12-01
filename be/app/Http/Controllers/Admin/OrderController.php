@@ -769,6 +769,10 @@ class OrderController extends Controller
                 'proof_uploaded_at' => $order->proof_uploaded_at,
                 'note' => $note,
             ]);
+            if (! $order->expired_at) {
+                $order->expired_at = now()->addMinutes(config('manual_payment.payment_expiry_minutes'));
+                $order->save();
+            }
             if ($incomingPayment) {
                 $payment->update(['status' => 'paid', 'verification_status' => 'approved', 'verified_by' => Auth::id(), 'verified_at' => now(), 'paid_at' => now(), 'amount' => $settleAmount, 'gross_amount' => $settleAmount, 'note' => $note ?: $payment->note]);
             }
@@ -1441,6 +1445,11 @@ class OrderController extends Controller
                                 'note' => $validated['admin_note'] ?? 'Dicatat langsung oleh admin.',
                             ]);
                             $this->logOrderAction($locked, 'payment_recorded', ['payment_uuid' => $p->uuid, 'amount' => $amount]);
+
+                            if (! $locked->expired_at) {
+                                $locked->expired_at = now()->addMinutes(config('manual_payment.payment_expiry_minutes'));
+                                $locked->save();
+                            }
 
                             return $p;
                         });

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Package\CustomPackageOffer;
-use App\Models\Package\CustomPackageOfferOption;
 use App\Models\Package\CustomPackageOfferRequest;
 use App\Models\Package\Package;
 use App\Models\Package\PackageBlackoutDate;
@@ -166,8 +165,7 @@ class CustomPackageOfferController extends Controller
         Request $request,
         EventDateReservationService $reservations,
         CustomPackageWorkflowAudit $audit
-    )
-    {
+    ) {
         abort_unless(auth()->user()?->hasAnyRole(['super-admin', 'admin']) && auth()->user()->can('package.store'), 404);
 
         $data = $this->validatedOffer($request);
@@ -256,8 +254,7 @@ class CustomPackageOfferController extends Controller
         CustomPackageOffer $offer,
         EventDateReservationService $reservations,
         CustomPackageWorkflowAudit $audit
-    )
-    {
+    ) {
         abort_unless(auth()->user()?->hasAnyRole(['super-admin', 'admin']) && auth()->user()->can('package.update'), 404);
         abort_unless($offer->status === 'draft', 404);
 
@@ -311,8 +308,7 @@ class CustomPackageOfferController extends Controller
         CustomPackageOffer $offer,
         EventDateReservationService $reservations,
         CustomPackageWorkflowAudit $audit
-    )
-    {
+    ) {
         abort_unless(auth()->user()?->hasAnyRole(['super-admin', 'admin']) && auth()->user()->can('package.update'), 404);
 
         $sentOffer = DB::transaction(function () use ($offer, $reservations, $audit) {
@@ -654,8 +650,7 @@ class CustomPackageOfferController extends Controller
         CustomPackageOffer $offer,
         EventDateReservationService $reservations,
         CustomPackageWorkflowAudit $audit
-    )
-    {
+    ) {
         abort_unless(auth()->user()?->hasAnyRole(['super-admin', 'admin']) && auth()->user()->can('package.update'), 404);
 
         $data = $this->validatedOffer($request, true);

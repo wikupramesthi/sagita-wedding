@@ -4,6 +4,7 @@ namespace App\Models\Payment;
 
 use App\Models\Consultation;
 use App\Models\Package\CustomPackageOffer;
+use App\Models\Package\CustomPackageOfferOption;
 use App\Models\Package\Package;
 use App\Models\Package\PackageOption;
 use App\Models\User;
@@ -169,7 +170,7 @@ class Order extends Model
     public function customPackageOfferOption(): BelongsTo
     {
         return $this->belongsTo(
-            \App\Models\Package\CustomPackageOfferOption::class,
+            CustomPackageOfferOption::class,
             'custom_package_offer_option_uuid',
             'uuid'
         );

@@ -349,8 +349,7 @@ class CustomPackageOfferRequestController extends Controller
         Request $request,
         CustomPackageOfferRequest $packageOfferRequest,
         CustomPackageWorkflowAudit $audit
-    )
-    {
+    ) {
         abort_unless(auth()->user()?->hasAnyRole(['super-admin', 'admin']) && auth()->user()->can('package.update'), 404);
         abort_unless(in_array($packageOfferRequest->status, ['submitted', 'in_review'], true), 404);
 
@@ -409,8 +408,7 @@ class CustomPackageOfferRequestController extends Controller
     public function convert(
         CustomPackageOfferRequest $packageOfferRequest,
         CustomPackageWorkflowAudit $audit
-    )
-    {
+    ) {
         abort_unless(auth()->user()?->hasAnyRole(['super-admin', 'admin']) && auth()->user()->can('package.store'), 404);
         $packageOfferRequest->load('offer');
 

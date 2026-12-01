@@ -242,11 +242,15 @@
                             <span class="text-body-secondary">QRIS Manual</span>
                             <span class="fw-semibold">{{ $setting->qris_enabled ? 'Aktif' : 'Nonaktif' }}</span>
                         </li>
-                        <li class="d-flex justify-content-between py-1">
-                            <span class="text-body-secondary">Transfer Manual</span>
-                            <span class="fw-semibold">{{ $setting->transfer_enabled ? 'Aktif' : 'Nonaktif' }}</span>
-                        </li>
-                    </ul>
+                    <li class="d-flex justify-content-between py-1">
+                        <span class="text-body-secondary">Transfer Manual</span>
+                        <span class="fw-semibold">{{ $setting->transfer_enabled ? 'Aktif' : 'Nonaktif' }}</span>
+                    </li>
+                    <li class="d-flex justify-content-between py-1">
+                        <span class="text-body-secondary">Rata‑rata Lunas</span>
+                        <span class="fw-semibold text-body-secondary">Belum dihitung</span>
+                    </li>
+                </ul>
                     @can('system-setting.update')
                     <button type="submit" form="system-setting-form" class="btn btn-primary w-100">
                         <i class="bi bi-check2-circle me-2"></i> Simpan Perubahan
