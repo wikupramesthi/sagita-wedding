@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Jobs\SendTelegramMessage;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Notifications\PaymentAnalyticsAlertNotification;
@@ -28,12 +27,6 @@ class SendPaymentAnalyticsAlerts extends Command
         $payload = ['issues' => $issues, 'period' => $data['period_label']];
         $emails = collect([$setting->payment_alert_email])->filter()->all();
         if ($emails) Notification::route('mail', $emails)->notify(new PaymentAnalyticsAlertNotification($payload));
-
-        $wa = $setting->payment_alert_whatsapp;
-        if (filled($wa)) {
-            $msg = "*Alert Analytics Pembayaran*\n".implode("\n", array_map(fn($i)=>"- {$i}", $issues))."\nPeriode: {$data['period_label']}\n".route('analytics.payments.index');
-            SendTelegramMessage::dispatch($msg); // fallback log/telegram channel; WA gateway used by notification channels where configured
-        }
 
         $admins = User::permission('analytics.payments.view')->get();
         if ($admins->isNotEmpty()) Notification::send($admins, new PaymentAnalyticsAlertNotification($payload));

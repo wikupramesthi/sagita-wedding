@@ -34,6 +34,7 @@ class SendPaymentAnalyticsReport extends Command
 
         $emails = collect([$setting->payment_report_email, $setting->payment_alert_email])->filter()->unique()->all();
         foreach ($emails as $email) { Mail::to($email)->send(new PaymentAnalyticsReportMail($data, $path)); }
+
         $setting->forceFill(['payment_report_last_sent_at' => now()])->save();
         $this->info('Report sent.');
         return self::SUCCESS;

@@ -26,9 +26,11 @@ class ExportPaymentAnalyticsJob implements ShouldQueue
         $export = $this->exportUuid ? ExportModel::query()->find($this->exportUuid) : null;
         try {
             $data = $analytics->summary($this->filters);
+            $sort = in_array($this->filters['sort'] ?? 'time', ['time', 'amount', 'order'], true) ? $this->filters['sort'] : 'time';
+            $dir = ($this->filters['dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
             $fileName = 'payment-analytics-export-' . now()->format('Ymd-His') . '-' . substr((string) $this->exportUuid, 0, 8) . '.xlsx';
             $name = 'reports/' . $fileName;
-            Excel::store(new PaymentAnalyticsExport($analytics->exportRows($data), $analytics->exportHeadings(), 'Pembayaran'), $name, 'local');
+            Excel::store(new PaymentAnalyticsExport($analytics->exportRows($data, $sort, $dir), $analytics->exportHeadings(), 'Pembayaran'), $name, 'local');
             $export?->forceFill(['status' => 'ready', 'file_path' => $name, 'file_name' => $fileName, 'period_label' => $data['period_label'] ?? '-', 'completed_at' => now(), 'error_message' => null])->save();
             $this->notifyUser(['Ekspor analitik pembayaran siap diunduh (periode ' . ($data['period_label'] ?? '-') . ').'], $data['period_label'] ?? '-');
         } catch (\Throwable $e) {

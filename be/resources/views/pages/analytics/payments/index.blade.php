@@ -40,10 +40,18 @@
         </div>
         <div class="analytics-hero__actions d-flex flex-wrap gap-2">
             @can('analytics.payments.export')
-            <a href="{{ route('analytics.payments.export-csv', $exportQuery) }}" class="btn btn-light"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
-            <a href="{{ route('analytics.payments.export-xlsx', $exportQuery) }}" class="btn btn-light"><i class="bi bi-file-earmark-excel me-1"></i>XLSX</a>
-            <a href="{{ route('analytics.payments.export-pdf', $exportQuery) }}" class="btn btn-light"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
-            <form method="POST" action="{{ route('analytics.payments.export-async') }}" class="d-inline" id="asyncExportForm">@csrf @foreach($filters as $k=>$v) @if($v!==null && $v!=='')<input type="hidden" name="{{$k}}" value="{{$v}}">@endif @endforeach <button class="btn btn-light" type="submit" id="asyncExportBtn"><i class="bi bi-cloud-download me-1"></i>Ekspor Async</button></form>
+            <div class="d-flex align-items-center gap-2">
+                <label class="form-label small mb-0">Format</label>
+                <select class="form-select form-select-sm" id="exportFormat" aria-label="Pilih format ekspor">
+                    <option value="xlsx" {{ request()->query('format') === 'xlsx' ? 'selected' : '' }}>XLSX</option>
+                    <option value="csv" {{ request()->query('format') === 'csv' ? 'selected' : '' }}>CSV</option>
+                    <option value="pdf" {{ request()->query('format') === 'pdf' ? 'selected' : '' }}>PDF</option>
+                </select>
+                <a href="{{ route('analytics.payments.export-csv', $exportQuery) }}" class="btn btn-light" data-export-link><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+                <a href="{{ route('analytics.payments.export-xlsx', $exportQuery) }}" class="btn btn-light" data-export-link><i class="bi bi-file-earmark-excel me-1"></i>XLSX</a>
+                <a href="{{ route('analytics.payments.export-pdf', $exportQuery) }}" class="btn btn-light" data-export-link><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+            </div>
+            <form method="POST" action="{{ route('analytics.payments.export-async') }}" class="d-inline" id="asyncExportForm">@csrf @foreach($filters as $k=>$v) @if($v!==null && $v!=='')<input type="hidden" name="{{$k}}" value="{{$v}}">@endif @endforeach <input type="hidden" name="sort" id="asyncExportSort" value="{{ request()->query('sort','time') }}"><input type="hidden" name="dir" id="asyncExportDir" value="{{ request()->query('dir','desc') }}"><input type="hidden" name="format" id="exportFormatVal" value="xlsx"><button class="btn btn-light" type="submit" id="asyncExportBtn"><i class="bi bi-cloud-download me-1"></i>Ekspor Async</button></form>
             <button type="button" class="btn btn-light" id="copyFilterLinkBtn"><i class="bi bi-link-45deg me-1"></i>Salin Link</button>
             @endcan
         </div>
@@ -54,6 +62,7 @@
         <div class="card-body">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div class="d-flex flex-wrap gap-2" role="group" aria-label="Preset periode">
+                    <button type="button" class="btn btn-sm {{ $activePreset === '0d' ? 'btn-primary' : 'btn-light border' }} js-period-preset" data-days="0">Hari Ini</button>
                     <button type="button" class="btn btn-sm {{ $activePreset === '7d' ? 'btn-primary' : 'btn-light border' }} js-period-preset" data-days="7">7 Hari</button>
                     <button type="button" class="btn btn-sm {{ $activePreset === '30d' ? 'btn-primary' : 'btn-light border' }} js-period-preset" data-days="30">30 Hari</button>
                     <button type="button" class="btn btn-sm {{ $activePreset === 'month' ? 'btn-primary' : 'btn-light border' }} js-period-preset" data-preset="month">Bulan Ini</button>
@@ -129,19 +138,38 @@
                 </div>
             </form>
             @php
-                $activeChips = collect($filters)->filter(fn($v,$k)=>!in_array($k,['from','to','from_label','to_label']) && $v!==null && $v!=='' && $v!=='all')->map(function($v,$k){
-                    $labels=['method'=>'Metode','status'=>'Status','verification'=>'Verifikasi','aging'=>'Umur','q'=>'Cari','amount_min'=>'Min','amount_max'=>'Max','compare_from'=>'Bandingkan dari','compare_to'=>'Bandingkan sampai'];
-                    return ['key'=>$k,'label'=>($labels[$k]??$k).': '.$v];
-                });
+                $chipMethodLabels = ['midtrans' => 'Midtrans', 'qris_manual' => 'QRIS Manual', 'transfer_manual' => 'Transfer Manual', 'lainnya' => 'Lainnya'];
+                $chipStatusLabels = ['paid' => 'Lunas', 'pending' => 'Menunggu', 'failed' => 'Gagal'];
+                $chipVerificationLabels = ['pending_review' => 'Pending Review', 'accepted' => 'Diterima', 'rejected' => 'Ditolak', 'none' => 'Tanpa Verifikasi'];
+                $chipAgingLabels = ['over_24h' => '>24 jam', 'over_48h' => '>48 jam'];
+                $chipLabels = ['method' => 'Metode', 'status' => 'Status', 'verification' => 'Verifikasi', 'aging' => 'Umur', 'q' => 'Cari', 'amount_min' => 'Min', 'amount_max' => 'Max', 'compare_from' => 'Bandingkan dari', 'compare_to' => 'Bandingkan sampai'];
+                $chipValue = function ($key, $value) use ($chipMethodLabels, $chipStatusLabels, $chipVerificationLabels, $chipAgingLabels) {
+                    return match ($key) {
+                        'method' => $chipMethodLabels[$value] ?? $value,
+                        'status' => $chipStatusLabels[$value] ?? $value,
+                        'verification' => $chipVerificationLabels[$value] ?? $value,
+                        'aging' => $chipAgingLabels[$value] ?? $value,
+                        'amount_min', 'amount_max' => 'Rp '.number_format((float) $value, 0, ',', '.'),
+                        'compare_from', 'compare_to' => \Carbon\Carbon::parse($value)->translatedFormat('d M Y'),
+                        default => (string) $value,
+                    };
+                };
+                $activeChips = collect($filters)->filter(fn ($v, $k) => ! in_array($k, ['from', 'to', 'from_label', 'to_label'], true) && $v !== null && $v !== '' && $v !== 'all')
+                    ->map(fn ($v, $k) => ['key' => $k, 'label' => $chipLabels[$k] ?? $k, 'value' => $chipValue($k, $v)]);
             @endphp
             <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top align-items-center" id="activeFilterChips">
                 <span class="small text-body-secondary me-1"><i class="bi bi-funnel-fill me-1"></i>Filter aktif:</span>
                 @forelse($activeChips as $chip)
                     @php $chipFilters = array_merge($filters, [$chip['key'] => null]); @endphp
-                    <a href="{{ route('analytics.payments.index', $chipFilters) }}" class="badge rounded-pill text-bg-light border text-decoration-none">{{ $chip['label'] }} <i class="bi bi-x ms-1"></i></a>
+                    <a href="{{ route('analytics.payments.index', $chipFilters) }}" class="payment-chip" role="button" tabindex="0" aria-label="Hapus filter {{ $chip['label'] }}" title="Hapus filter {{ $chip['label'] }}">
+                        <span class="payment-chip__key">{{ $chip['label'] }}</span><span class="payment-chip__value">{{ $chip['value'] }}</span><i class="bi bi-x" aria-hidden="true"></i>
+                    </a>
                 @empty
                     <span class="small text-body-secondary">Tidak ada filter tambahan</span>
                 @endforelse
+                @if($activeChips->isNotEmpty())
+                    <a href="{{ route('analytics.payments.index', ['clear' => 1]) }}" class="payment-chip payment-chip--reset">Reset semua <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></a>
+                @endif
                 <div class="ms-auto d-flex flex-wrap gap-2">
                     <form method="POST" action="{{ route('analytics.payments.filters.save') }}" class="d-flex gap-2">
                         @csrf
@@ -180,25 +208,47 @@
         @if($errors->any())
         <div class="alert alert-danger py-2 small"><strong>Gagal menyimpan:</strong> {{ $errors->first() }}</div>
         @endif
-        <form method="POST" action="{{ route('analytics.payments.settings.update') }}" class="row g-2 align-items-end" id="alertReportForm">@csrf
-            <div class="col-auto"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="payment_alert_enabled" value="1" id="pae" @checked($settings?->payment_alert_enabled)><label class="form-check-label small" for="pae">Alert</label></div></div>
-            <div class="col-md-1"><label class="form-label small mb-1">Pending&ge;</label><input type="number" min="1" name="payment_alert_pending_threshold" class="form-control form-control-sm" value="{{ $settings?->payment_alert_pending_threshold ?? 5 }}"></div>
-            <div class="col-md-1"><label class="form-label small mb-1">Gagal&ge;</label><input type="number" min="1" name="payment_alert_failed_threshold" class="form-control form-control-sm" value="{{ $settings?->payment_alert_failed_threshold ?? 3 }}"></div>
-            <div class="col-md-1"><label class="form-label small mb-1">Success&lt;%</label><input type="number" min="0" max="100" name="payment_alert_success_rate_min" class="form-control form-control-sm" value="{{ $settings?->payment_alert_success_rate_min ?? 70 }}"></div>
-            <div class="col-md-2"><label class="form-label small mb-1">Email alert</label><input type="email" name="payment_alert_email" class="form-control form-control-sm" value="{{ $settings?->payment_alert_email }}"></div>
-            <div class="col-auto"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="payment_report_enabled" value="1" id="pre" @checked($settings?->payment_report_enabled)><label class="form-check-label small" for="pre">Laporan</label></div></div>
-            <div class="col-md-1"><label class="form-label small mb-1">Frekuensi</label><select name="payment_report_frequency" class="form-select form-select-sm"><option value="daily" @selected(($settings?->payment_report_frequency ?? 'daily')==='daily')>Harian</option><option value="weekly" @selected(($settings?->payment_report_frequency ?? '')==='weekly')>Mingguan</option></select></div>
-            <div class="col-md-2"><label class="form-label small mb-1">Email laporan</label><input type="email" name="payment_report_email" class="form-control form-control-sm" value="{{ $settings?->payment_report_email }}"></div>
-            <div class="col-auto"><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-save me-1"></i>Simpan</button></div>
+        <form method="POST" action="{{ route('analytics.payments.settings.update') }}" class="row g-3" id="alertReportForm">@csrf
+            <div class="col-lg-6">
+                <div class="border rounded-3 p-3 h-100">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div class="fw-semibold"><i class="bi bi-bell me-1"></i>Alert Anomali</div>
+                        <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" name="payment_alert_enabled" value="1" id="pae" @checked($settings?->payment_alert_enabled)><label class="form-check-label small" for="pae">Aktif</label></div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-4"><label class="form-label small mb-1">Pending &ge;</label><input type="number" min="1" name="payment_alert_pending_threshold" class="form-control form-control-sm" value="{{ $settings?->payment_alert_pending_threshold ?? 5 }}"></div>
+                        <div class="col-4"><label class="form-label small mb-1">Gagal &ge;</label><input type="number" min="1" name="payment_alert_failed_threshold" class="form-control form-control-sm" value="{{ $settings?->payment_alert_failed_threshold ?? 3 }}"></div>
+                        <div class="col-4"><label class="form-label small mb-1">Success &lt; %</label><input type="number" min="0" max="100" name="payment_alert_success_rate_min" class="form-control form-control-sm" value="{{ $settings?->payment_alert_success_rate_min ?? 70 }}"></div>
+                        <div class="col-12"><label class="form-label small mb-1">Email alert</label><input type="email" name="payment_alert_email" class="form-control form-control-sm" value="{{ $settings?->payment_alert_email }}" placeholder="admin@domain.com"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="border rounded-3 p-3 h-100">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div class="fw-semibold"><i class="bi bi-envelope-paper me-1"></i>Laporan Terjadwal</div>
+                        <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" name="payment_report_enabled" value="1" id="pre" @checked($settings?->payment_report_enabled)><label class="form-check-label small" for="pre">Aktif</label></div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-12 col-sm-4"><label class="form-label small mb-1">Frekuensi</label><select name="payment_report_frequency" class="form-select form-select-sm"><option value="daily" @selected(($settings?->payment_report_frequency ?? 'daily')==='daily')>Harian</option><option value="weekly" @selected(($settings?->payment_report_frequency ?? '')==='weekly')>Mingguan</option></select></div>
+                        <div class="col-12 col-sm-8"><label class="form-label small mb-1">Email laporan</label><input type="email" name="payment_report_email" class="form-control form-control-sm" value="{{ $settings?->payment_report_email }}" placeholder="admin@domain.com"></div>
+                        <div class="col-12"><div class="small text-body-secondary"><i class="bi bi-info-circle me-1"></i>Alert dicek tiap jam; laporan harian pukul 07:30, mingguan Senin 07:30.</div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 d-flex justify-content-end"><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-save me-1"></i>Simpan Pengaturan</button></div>
         </form>
     </div></div>
     @endcan
 
-    <div class="row g-2 mb-4">
+    <div class="row g-2 mb-4 position-relative" id="paymentStatGrid" data-total="{{ $summary['total'] }}" aria-busy="false">
+        @if ($summary['total'] === 0)
+        <div class="col-12"><div class="alert alert-light border small mb-0 d-flex align-items-center gap-2"><i class="bi bi-info-circle" aria-hidden="true"></i><span>Belum ada transaksi pada filter ini — kartu menampilkan nilai 0. Coba ubah rentang tanggal atau metode.</span></div></div>
+        @endif
         @foreach ($statCards as $card)
         @php $cmp = $comparison[$card['key']] ?? null; $tone = $cmp['sentiment'] ?? ($cmp['direction'] ?? 'flat'); @endphp
         <div class="col-6 col-md-4">
-            <a href="{{ $filterUrl($card['filter']) }}" class="text-decoration-none payment-stat-link">
+            <a href="{{ $filterUrl($card['filter']) }}" class="text-decoration-none payment-stat-link" title="Filter {{ $card['label'] }}" onclick="return confirm('Yakin filter menjadi {{ $card['label'] }}?');">
                 <div class="card analytics-stat-card payment-stat-card h-100" data-tone="{{ $card['tone'] }}">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
@@ -304,7 +354,7 @@
                         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                             <div class="min-w-0">
                                 <div class="fw-semibold text-truncate text-body" title="{{ $method['label'] }}">{{ $method['label'] }}</div>
-                                <div class="small text-body-secondary">{{ number_format($method['transactions']) }} transaksi <span class=\"text-body-secondary mx-1\">•</span> {{ $method['success_rate'] }}% berhasil</div>
+                                <div class="small text-body-secondary">{{ number_format($method['transactions']) }} transaksi <span class="text-body-secondary mx-1">•</span> {{ $method['success_rate'] }}% berhasil</div>
                             </div>
                             <div class="text-end">
                                 <div class="fw-bold text-body">Rp {{ number_format($method['amount'], 0, ',', '.') }}</div>
@@ -394,15 +444,26 @@
                         <option value="{{ $pp }}" @selected($pp===15)>{{ $pp }}</option>
                         @endforeach
                     </select>
+                    <button type="button" class="btn btn-sm btn-light border" id="paymentRefresh" title="Muat ulang data" aria-label="Muat ulang data transaksi"><i class="bi bi-arrow-clockwise"></i></button>
                 </div>
             </div>
-            <div id="paymentTableError" class="alert alert-danger d-none mx-3 mt-3 mb-0 d-flex align-items-center justify-content-between gap-2" role="alert"><span>Gagal memuat data transaksi.</span><button type="button" class="btn btn-sm btn-outline-danger" id="paymentTableRetry">Coba lagi</button></div>
+            <div id="paymentTableError" class="alert alert-danger d-none mx-3 mt-3 mb-0 d-flex align-items-center justify-content-between gap-2" role="alert"><span id="paymentTableErrorMsg">Gagal memuat data transaksi.</span><button type="button" class="btn btn-sm btn-outline-danger" id="paymentTableRetry">Coba lagi</button>            </div>
+            <div class="card bg-light mb-3">
+                <div class="input-group">
+                    <input type="text" id="globalSearch" class="form-control form-control-sm" placeholder="Cari di tabel (order, metode, status)...">
+                    <button class="btn btn-sm btn-outline-secondary" type="button" id="globalSearchBtn">Cari</button>
+                </div>
+            </div>
             <div id="paymentTableLoading" class="px-3 pt-3 d-none"><div class="small text-body-secondary mb-1">Memuat transaksi...</div><div class="progress" style="height:4px"><div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div></div></div>
             <div class="table-responsive payment-table-wrap">
                 <table class="table table-hover align-middle mb-0 payment-table" aria-describedby="paymentTableInfo">
                     <thead class="table-light">
                         <tr>
-                            <th>Waktu</th><th>Pesanan</th><th>Metode</th><th>Status</th><th>Verifikasi</th><th>Umur</th><th class="text-end">Nominal</th><th class="text-end">Aksi</th>
+                            <th aria-sort="descending"><button type="button" class="payment-sort-btn" data-sort="time">Waktu <i class="bi bi-sort-down payment-sort-icon" aria-hidden="true"></i></button></th>
+                            <th><button type="button" class="payment-sort-btn" data-sort="order">Pesanan <i class="bi bi-arrow-down-up payment-sort-icon" aria-hidden="true"></i></button></th>
+                            <th>Metode</th><th>Status</th><th>Verifikasi</th><th>Umur</th>
+                            <th class="text-end"><button type="button" class="payment-sort-btn justify-content-end" data-sort="amount">Nominal <i class="bi bi-arrow-down-up payment-sort-icon" aria-hidden="true"></i></button></th>
+                            <th class="text-end">Aksi</th>
                         </tr>
                     </thead>
                     <tbody id="paymentTransactionsBody">
@@ -463,6 +524,22 @@
 #main-content .payment-action-item { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:.85rem 1.25rem; border-bottom:1px solid var(--modern-border,#e9ecef); }
 #main-content .payment-action-item:last-child { border-bottom:0; }
 #main-content .payment-num, #main-content .payment-table td, #main-content .payment-table th { font-variant-numeric: tabular-nums; }
+#main-content .payment-sort-btn { display:inline-flex; align-items:center; gap:.3rem; width:100%; background:none; border:0; padding:0; font:inherit; font-weight:600; color:inherit; cursor:pointer; }
+#main-content .payment-sort-btn:hover { color:var(--bs-primary,#5e72e4); }
+#main-content .payment-sort-btn.is-active { color:var(--bs-primary,#5e72e4); }
+#main-content .payment-sort-icon { font-size:.8em; opacity:.45; transition:opacity .15s ease; }
+#main-content .payment-sort-btn.is-active .payment-sort-icon { opacity:1; }
+#main-content .payment-chip { display:inline-flex; align-items:center; gap:.35rem; padding:.25rem .6rem; border-radius:999px; background:rgba(94,114,228,.1); border:1px solid rgba(94,114,228,.35); color:#3b4a9c; font-size:.78rem; font-weight:600; text-decoration:none; transition:background .15s ease, border-color .15s ease; }
+#main-content .payment-chip:hover { background:rgba(94,114,228,.18); border-color:rgba(94,114,228,.55); color:#2f3d86; }
+#main-content .payment-chip__key { opacity:.75; font-weight:600; }
+#main-content .payment-chip__value { font-weight:700; }
+#main-content .payment-chip .bi-x { font-size:.85em; opacity:.7; }
+#main-content .payment-chip--reset { background:rgba(220,53,69,.08); border-color:rgba(220,53,69,.3); color:#b02a37; }
+#main-content .payment-chip--reset:hover { background:rgba(220,53,69,.16); border-color:rgba(220,53,69,.5); color:#8f212b; }
+#paymentStatGrid.is-loading { pointer-events:none; }
+#paymentStatGrid.is-loading .payment-stat-card { opacity:.4; }
+#paymentStatGrid.is-loading::after { content:''; position:absolute; inset:0; border-radius:.9rem; background:linear-gradient(90deg, rgba(255,255,255,.1), rgba(255,255,255,.65), rgba(255,255,255,.1)); background-size:200% 100%; animation:paymentStatSkeleton 1.1s ease-in-out infinite; z-index:2; }
+@keyframes paymentStatSkeleton { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } }
 
 #main-content .payment-muted { color:var(--modern-muted,#6c757d); }
 #main-content .payment-filter-sticky { position: sticky; top: .75rem; z-index: 20; }
@@ -490,8 +567,8 @@
     const fmtRp = (v) => 'Rp ' + Number(v || 0).toLocaleString('id-ID');
     const fmtNum = (v) => Number(v || 0).toLocaleString('id-ID');
     const filterForm = document.getElementById('paymentFilterForm');
-    const baseUrl = @json(route('analytics.payments.index'));
-    const dataUrl = @json(route('analytics.payments.data'));
+    const baseUrl = @json(route('analytics.payments.index', [], false));
+    const dataUrl = @json(route('analytics.payments.data', [], false));
     const currentFilters = @json($analytics['filters']);
 
     function submitWith(overrides) {
@@ -568,9 +645,42 @@
     const prevBtn = document.getElementById('paymentPrevPage');
     const nextBtn = document.getElementById('paymentNextPage');
     let page = 1;
+    const initialSort = new URLSearchParams(window.location.search);
+    let sortKey = ['time', 'amount', 'order'].includes(initialSort.get('sort')) ? initialSort.get('sort') : 'time';
+    let sortDir = initialSort.get('dir') === 'asc' ? 'asc' : 'desc';
     const badgeClass = { paid: 'success', pending: 'warning', failed: 'danger' };
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     const setLoading = (on) => { document.getElementById('paymentTableLoading')?.classList.toggle('d-none', !on); if(on){ tbody.innerHTML = Array.from({length:5},()=>'<tr class="placeholder-glow"><td colspan="8"><span class="placeholder col-12"></span></td></tr>').join(''); if(cards) cards.innerHTML=''; } };
+    function updateSortButtons() {
+        document.querySelectorAll('.payment-sort-btn').forEach((btn) => {
+            const active = btn.dataset.sort === sortKey;
+            btn.classList.toggle('is-active', active);
+            const icon = btn.querySelector('.payment-sort-icon');
+            if (icon) icon.className = 'bi payment-sort-icon ' + (active ? (sortDir === 'asc' ? 'bi-sort-up' : 'bi-sort-down') : 'bi-arrow-down-up');
+            const th = btn.closest('th');
+            if (th) active ? th.setAttribute('aria-sort', sortDir === 'asc' ? 'ascending' : 'descending') : th.removeAttribute('aria-sort');
+        });
+    }
+    function syncSortToLinks() {
+        const url = new URL(window.location.href);
+        url.searchParams.set('sort', sortKey);
+        url.searchParams.set('dir', sortDir);
+        window.history.replaceState({}, '', url.toString());
+        document.querySelectorAll('[data-export-link]').forEach((a) => {
+            const link = new URL(a.href, window.location.origin);
+            link.searchParams.set('sort', sortKey);
+            link.searchParams.set('dir', sortDir);
+            a.href = link.toString();
+        });
+        const sortInput = document.getElementById('asyncExportSort');
+        const dirInput = document.getElementById('asyncExportDir');
+        if (sortInput) sortInput.value = sortKey;
+        if (dirInput) dirInput.value = sortDir;
+    }
+    function markPageLoading() {
+        const grid = document.getElementById('paymentStatGrid');
+        if (grid) { grid.classList.add('is-loading'); grid.setAttribute('aria-busy', 'true'); }
+    }
 
 
     const errBox = document.getElementById('paymentTableError');
@@ -578,9 +688,12 @@
     async function loadTable() {
         setLoading(true);
         if (errBox) errBox.classList.add('d-none');
-        const params = new URLSearchParams(currentFilters);
+        const params = new URLSearchParams();
+        Object.entries(currentFilters).forEach(([k, v]) => { if (v === null || v === undefined || v === '') return; params.set(k, v); });
         params.set('page', page);
         params.set('per_page', perPageSel.value);
+        params.set('sort', sortKey);
+        params.set('dir', sortDir);
         try {
             const res = await fetch(dataUrl + '?' + params.toString(), { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
             if (!res.ok) throw new Error('bad');
@@ -602,10 +715,10 @@
                 const audit = r.audit_at ? `<div class="small text-body-secondary">${esc(r.audit_event||'')} oleh ${esc(r.audit_by||'-')} • ${esc(r.audit_at)}</div>` : '';
                 const ver = r.has_proof ? `<span class="badge bg-light-secondary text-body-secondary">${esc(r.verification_label)}</span>${audit}` : (audit || '<span class="text-body-secondary">-</span>');
                 const actions = `<div class="d-inline-flex gap-1">${r.order_url ? `<a href="${esc(r.order_url)}" class="btn btn-sm btn-light border" title="Detail pesanan"><i class="bi bi-eye"></i></a>` : ''}${r.proof_url ? `<a href="${esc(r.proof_url)}" class="btn btn-sm btn-light border" title="Bukti pembayaran"><i class="bi bi-paperclip"></i></a>` : ''}</div>`;
-                const age = r.status==='pending' ? `<span class="badge ${r.age_hours>=48?'bg-danger-subtle text-danger':r.age_hours>=24?'bg-warning-subtle text-warning':'bg-light-secondary text-body-secondary'}">${esc(r.aging_bucket||'-')}</span>` : '<span class="text-body-secondary">-</span>';
+                const age = r.status==='pending' ? `<span class="badge ${r.age_hours>=48?'bg-danger-subtle text-danger':r.age_hours>=24?'bg-warning-subtle text-warning':'bg-light-secondary text-body-secondary'}" title="${esc(r.aging_bucket||'-')}">${esc(r.aging_bucket||'-')}</span>` : '<span class="text-body-secondary">-</span>';
                 return `<tr>
                     <td class="text-nowrap small">${esc(r.time)}</td><td class="fw-semibold small">${esc(r.order)}</td><td class="small">${esc(r.method_label)}</td>
-                    <td><a href="${statusHref}" class="badge bg-light-${badgeClass[r.status] || 'secondary'} text-${badgeClass[r.status] || 'secondary'} text-decoration-none">${esc(r.status_label)}</a></td>
+                    <td><a href="${statusHref}" class="badge bg-light-${badgeClass[r.status] || 'secondary'} text-${badgeClass[r.status] || 'secondary'} text-decoration-none" title="${esc(r.status_label)}">${esc(r.status_label)}</a></td>
                     <td class="small">${ver}</td><td class="small">${age}</td><td class="text-end fw-semibold small payment-num">${fmtRp(r.amount)}</td><td class="text-end">${actions}</td>
                 </tr>`;
             }).join('');
@@ -614,14 +727,32 @@
             tbody.innerHTML = '';
             if (cards) cards.innerHTML = '';
             if (errBox) errBox.classList.remove('d-none');
-            window.showAppToast?.('Gagal memuat transaksi. Periksa koneksi lalu coba lagi.', { type: 'error' });
+            window.showAppToast?.('Gagal memuat data transaksi: ' + (e?.message || 'koneksi error'), { type: 'error' });
         } finally { setLoading(false); }
     }
     retry?.addEventListener('click', loadTable);
+    document.getElementById('paymentRefresh')?.addEventListener('click', loadTable);
+    document.querySelectorAll('.payment-sort-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const key = btn.dataset.sort;
+            if (sortKey === key) { sortDir = sortDir === 'asc' ? 'desc' : 'asc'; }
+            else { sortKey = key; sortDir = key === 'order' ? 'asc' : 'desc'; }
+            page = 1;
+            updateSortButtons();
+            syncSortToLinks();
+            loadTable();
+        });
+    });
     perPageSel.addEventListener('change', () => { page = 1; loadTable(); });
     prevBtn.addEventListener('click', () => { if (page > 1) { page--; loadTable(); } });
     nextBtn.addEventListener('click', () => { page++; loadTable(); });
+    updateSortButtons();
+    syncSortToLinks();
     loadTable();
+
+    filterForm?.addEventListener('submit', markPageLoading);
+    document.querySelectorAll('.js-period-preset').forEach((btn) => btn.addEventListener('click', markPageLoading));
+    document.querySelectorAll('.payment-stat-link').forEach((link) => link.addEventListener('click', markPageLoading));
 
     document.getElementById('copyFilterLinkBtn')?.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(window.location.href); window.showAppToast?.('Link filter disalin.', { type: 'success' }); }
@@ -630,7 +761,7 @@
     document.getElementById('clearAllFiltersBtn')?.addEventListener('click', () => { window.location.href = baseUrl + '?clear=1'; });
     const exportStatusBox = document.getElementById('asyncExportStatus');
     const exportHistory = document.getElementById('asyncExportHistory');
-    const exportStatusUrl = @json(route('analytics.payments.export-status'));
+    const exportStatusUrl = @json(route('analytics.payments.export-status', [], false));
     async function loadExportStatus() {
         if (!exportStatusBox) return;
         try {

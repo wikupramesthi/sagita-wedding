@@ -18,15 +18,7 @@ class CheckoutAbandonedNotification extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        $channels = ['database', 'mail'];
-
-        if (config('whatsapp.enabled')
-            && method_exists($notifiable, 'routeNotificationForWhatsApp')
-            && $notifiable->routeNotificationForWhatsApp()) {
-            $channels[] = 'whatsapp';
-        }
-
-        return $channels;
+        return ['database', 'mail'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -37,14 +29,6 @@ class CheckoutAbandonedNotification extends Notification implements ShouldQueue
             ->line('Anda sempat memulai pemesanan '.$this->packageName.', tetapi pesanan belum dibuat.')
             ->action('Lanjutkan pemesanan', route('checkout.package', $this->packageUuid))
             ->line('Jika sudah tidak berminat, abaikan pesan ini.');
-    }
-
-    public function toWhatsApp(object $notifiable): array
-    {
-        return [
-            'to' => $notifiable->routeNotificationForWhatsApp(),
-            'message' => 'Halo '.$notifiable->name.', Anda sempat memulai pemesanan '.$this->packageName.'. Lanjutkan di '.route('checkout.package', $this->packageUuid),
-        ];
     }
 
     public function toArray(object $notifiable): array

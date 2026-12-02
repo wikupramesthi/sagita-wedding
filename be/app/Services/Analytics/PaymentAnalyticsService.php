@@ -6,7 +6,9 @@ use App\Models\Payment\OrderCancellationRequest;
 use App\Models\Payment\Payment;
 use App\Models\SystemSetting;
 use Carbon\Carbon;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class PaymentAnalyticsService
 {
@@ -15,6 +17,8 @@ class PaymentAnalyticsService
     public const VERIFICATIONS = ['pending_review', 'accepted', 'rejected', 'none'];
     public const AGINGS = ['over_24h', 'over_48h'];
     public const MAX_ROWS = 10000;
+
+    private bool $lastQueryTruncated = false;
 
     public function normalizeFilters(array $filters): array
     {
@@ -50,6 +54,7 @@ class PaymentAnalyticsService
         $setting = SystemSetting::query()->first();
         $labels = $this->methodLabels($setting);
         $rows = $this->queryRows($filters, $labels);
+        $truncated = $this->lastQueryTruncated;
         $summary = $this->buildSummary($rows, $filters);
         $previousFilters = $this->previousPeriodFilters($filters);
         $previousRows = $this->queryRows($previousFilters, $labels);
@@ -69,24 +74,33 @@ class PaymentAnalyticsService
             'refunds' => $refunds,
             'insights' => $this->insights($summary, $methods),
             'alerts' => $this->alerts($summary, $setting),
-            'truncated' => $rows->count() >= self::MAX_ROWS,
+            'truncated' => $truncated,
         ];
     }
 
-    public function paginate(array $filters, int $perPage = 15, int $page = 1): array
+    public function paginate(array $filters, int $perPage = 15, int $page = 1, string $sort = 'time', string $dir = 'desc'): array
     {
         $filters = $this->normalizeFilters($filters);
         $setting = SystemSetting::query()->first();
         $labels = $this->methodLabels($setting);
-        $rows = $this->queryRows($filters, $labels);
+        $sort = in_array($sort, ['time', 'amount', 'order'], true) ? $sort : 'time';
+        $dir = $dir === 'asc' ? 'asc' : 'desc';
+        $rows = $this->sortRows($this->queryRows($filters, $labels), $sort, $dir);
         $perPage = in_array($perPage, [10, 15, 25, 50, 100], true) ? $perPage : 15;
         $page = max(1, $page);
         $total = $rows->count();
         $items = $rows->forPage($page, $perPage)->values()->all();
-        return ['data' => $items, 'meta' => ['current_page' => $page, 'per_page' => $perPage, 'total' => $total, 'last_page' => max(1, (int) ceil($total / $perPage)), 'from' => $total > 0 ? (($page - 1) * $perPage) + 1 : 0, 'to' => min($page * $perPage, $total)]];
+        return ['data' => $items, 'meta' => ['current_page' => $page, 'per_page' => $perPage, 'total' => $total, 'last_page' => max(1, (int) ceil($total / $perPage)), 'from' => $total > 0 ? (($page - 1) * $perPage) + 1 : 0, 'to' => min($page * $perPage, $total), 'sort' => $sort, 'dir' => $dir]];
     }
 
-    public function exportRows(array $analytics): array
+    public function sortRows($rows, string $sort = 'time', string $dir = 'desc')
+    {
+        $sortKey = match ($sort) { 'amount' => 'amount', 'order' => 'order', default => 'sort_at' };
+        $dir = $dir === 'asc' ? 'asc' : 'desc';
+        return ($dir === 'asc' ? $rows->sortBy($sortKey) : $rows->sortByDesc($sortKey))->values();
+    }
+
+    public function exportRows(array $analytics, string $sort = 'time', string $dir = 'desc'): array
     {
         $rows = [];
         $summaryLabels = ['total' => 'Total Transaksi', 'paid' => 'Lunas', 'pending' => 'Menunggu', 'failed' => 'Gagal', 'amount' => 'Omzet Lunas', 'refund_amount' => 'Refund', 'net_amount' => 'Omzet Netto', 'average' => 'Rata-rata Lunas', 'success_rate' => 'Tingkat Berhasil (%)'];
@@ -94,7 +108,7 @@ class PaymentAnalyticsService
         foreach ($analytics['insights'] as $insight) { $rows[] = ['Insight', $insight['title'], $insight['value'], '', '', $insight['description']]; }
         foreach ($analytics['methods'] as $method) { $rows[] = ['Metode Pembayaran', $method['label'], $method['transactions'], $method['paid'], $method['amount'], 'Berhasil '.$method['success_rate'].'% · Pending '.$method['pending'].' · Gagal '.$method['failed']]; }
         foreach ($analytics['trend'] as $day) { $rows[] = ['Tren Harian', $day['date'], $day['transactions'], $day['paid'], $day['amount'], '']; }
-        foreach ($analytics['rows'] as $payment) { $rows[] = ['Transaksi', $payment['time'], $payment['order'], $payment['method_label'], $payment['amount'], $payment['status_label'].($payment['verification_label'] ? ' · '.$payment['verification_label'] : '')]; }
+        foreach ($this->sortRows(collect($analytics['rows'] ?? []), $sort, $dir) as $payment) { $rows[] = ['Transaksi', $payment['time'], $payment['order'], $payment['method_label'], $payment['amount'], $payment['status_label'].($payment['verification_label'] ? ' · '.$payment['verification_label'] : '')]; }
         return $rows;
     }
 
@@ -120,12 +134,113 @@ class PaymentAnalyticsService
 
     private function queryRows(array $filters, array $labels)
     {
-        $payments = Payment::query()->select(['uuid','order_uuid','payment_gateway','payment_type','status','verification_status','amount','gross_amount','paid_at','created_at','proof_image_path','verified_by','verified_at'])
-            ->with('order:uuid,order_number,status,total_amount,amount')
-            ->whereBetween(DB::raw('COALESCE(paid_at, created_at)'), [$filters['from'].' 00:00:00', $filters['to'].' 23:59:59'])
-            ->orderByDesc(DB::raw('COALESCE(paid_at, created_at)'))->limit(self::MAX_ROWS)->get();
-        $auditMap = $this->auditMap($payments->pluck('uuid')->all());
-        return $payments->map(fn (Payment $payment): array => $this->paymentRow($payment, $labels, $auditMap[$payment->uuid] ?? []))->filter(fn (array $row): bool => $this->matchesFilters($row, $filters))->values();
+        $dateColumn = $this->analyticsDateColumn();
+        $query = Payment::query()
+            ->leftJoin('orders', 'orders.uuid', '=', 'payments.order_uuid')
+            ->select([
+                'payments.uuid', 'payments.order_uuid', 'payments.payment_gateway', 'payments.payment_type',
+                'payments.status', 'payments.verification_status', 'payments.amount', 'payments.gross_amount',
+                'payments.paid_at', 'payments.created_at', 'payments.proof_image_path', 'payments.verified_by', 'payments.verified_at',
+                'orders.order_number as order_number', 'orders.total_amount as order_total_amount', 'orders.amount as order_amount',
+            ])
+            ->whereBetween($dateColumn, [$filters['from'].' 00:00:00', $filters['to'].' 23:59:59'])
+            ->orderByDesc($dateColumn);
+        $this->applySqlFilters($query, $filters, $dateColumn);
+        $payments = $query->limit(self::MAX_ROWS)->get();
+        $this->lastQueryTruncated = $payments->count() >= self::MAX_ROWS;
+        $rows = $payments->map(fn (Payment $payment): array => $this->paymentRow($payment, $labels))
+            ->filter(fn (array $row): bool => $this->matchesFilters($row, $filters))->values();
+        $auditMap = $this->auditMap($rows->pluck('uuid')->all());
+        if ($auditMap !== []) {
+            $rows = $rows->map(function (array $row) use ($auditMap): array {
+                $audit = $auditMap[$row['uuid']] ?? [];
+                $row['audit_by'] = $audit['by'] ?? null; $row['audit_at'] = $audit['at'] ?? null; $row['audit_event'] = $audit['event'] ?? null;
+                return $row;
+            });
+        }
+        return $rows;
+    }
+
+    /**
+     * Use the indexed generated `analytics_at` column (COALESCE of paid_at/created_at)
+     * when available so the date-range and ordering can use an index. Falls back to
+     * the raw COALESCE expression on databases where the column could not be added.
+     */
+    private function analyticsDateColumn(): string|Expression
+    {
+        static $column = null;
+        if ($column === null) {
+            try {
+                $column = Schema::hasColumn('payments', 'analytics_at')
+                    ? 'payments.analytics_at'
+                    : DB::raw('COALESCE(payments.paid_at, payments.created_at)');
+            } catch (\Throwable) {
+                $column = DB::raw('COALESCE(payments.paid_at, payments.created_at)');
+            }
+        }
+        return $column;
+    }
+
+    /**
+     * Pre-filter rows in SQL to avoid loading the full MAX_ROWS window when the
+     * user has already narrowed the dataset by method/status/verification/aging/amount.
+     * The PHP matchesFilters() pass remains as the authoritative post-filter.
+     */
+    private function applySqlFilters($query, array $filters, string|Expression $dateColumn): void
+    {
+        $gateway = "LOWER(COALESCE(payments.payment_gateway, ''))";
+        $type = "LOWER(COALESCE(payments.payment_type, ''))";
+        $isQris = "({$gateway} LIKE '%qris%' OR {$type} LIKE '%qris%')";
+        $isTransfer = "(NOT {$isQris} AND ({$gateway} = 'manual_transfer' OR {$type} LIKE '%transfer%'))";
+        $isMidtrans = "(NOT {$isQris} AND NOT {$isTransfer} AND {$gateway} LIKE '%midtrans%')";
+        match ($filters['method']) {
+            'qris_manual' => $query->whereRaw($isQris),
+            'transfer_manual' => $query->whereRaw($isTransfer),
+            'midtrans' => $query->whereRaw($isMidtrans),
+            'lainnya' => $query->whereRaw("NOT {$isQris} AND NOT {$isTransfer} AND NOT {$isMidtrans}"),
+            default => null,
+        };
+
+        $paid = ['paid','settlement','success','approved','verified'];
+        $failed = ['failed','expired','cancel','cancelled','deny','challenge'];
+        $statusExpr = DB::raw("LOWER(COALESCE(payments.status, ''))");
+        if ($filters['status'] === 'paid') {
+            $query->whereIn($statusExpr, $paid);
+        } elseif ($filters['status'] === 'failed') {
+            $query->whereIn($statusExpr, $failed);
+        } elseif ($filters['status'] === 'pending') {
+            $query->whereNotIn($statusExpr, array_merge($paid, $failed));
+        }
+
+        $verification = $filters['verification'] ?? 'all';
+        if ($verification === 'accepted') {
+            $query->whereRaw("(LOWER(COALESCE(payments.verification_status,'')) IN ('approved','verified') OR LOWER(COALESCE(payments.status,'')) = 'paid')");
+        } elseif ($verification === 'rejected') {
+            $query->whereRaw("(LOWER(COALESCE(payments.verification_status,'')) IN ('rejected','failed') OR LOWER(COALESCE(payments.status,'')) = 'failed')");
+        } elseif ($verification === 'pending_review') {
+            $query->whereNotNull('payments.proof_image_path')
+                ->whereNotIn($statusExpr, array_merge($paid, $failed))
+                ->whereNotIn(DB::raw("LOWER(COALESCE(payments.verification_status,''))"), ['approved','verified','rejected','failed']);
+        } elseif ($verification === 'none') {
+            $query->whereNull('payments.proof_image_path')
+                ->whereNotIn($statusExpr, array_merge($paid, $failed))
+                ->whereNotIn(DB::raw("LOWER(COALESCE(payments.verification_status,''))"), ['approved','verified','rejected','failed']);
+        }
+
+        $aging = $filters['aging'] ?? 'all';
+        if (in_array($aging, ['over_24h', 'over_48h'], true)) {
+            $hours = $aging === 'over_48h' ? 48 : 24;
+            $query->whereNotIn($statusExpr, array_merge($paid, $failed))
+                ->where($dateColumn, '<=', now()->subHours($hours));
+        }
+
+        $amountExpr = 'COALESCE(NULLIF(payments.gross_amount,0), NULLIF(payments.amount,0), NULLIF(orders.total_amount,0), NULLIF(orders.amount,0), 0)';
+        if ($filters['amount_min'] !== null) {
+            $query->whereRaw($amountExpr.' >= ?', [$filters['amount_min']]);
+        }
+        if ($filters['amount_max'] !== null) {
+            $query->whereRaw($amountExpr.' <= ?', [$filters['amount_max']]);
+        }
     }
 
     private function matchesFilters(array $row, array $filters): bool
@@ -235,9 +350,9 @@ class PaymentAnalyticsService
         $ageHours = $status === 'pending' ? round(now()->diffInMinutes($date) / 60, 1) : 0;
         $agingBucket = $status !== 'pending' ? '-' : ($ageHours >= 48 ? 'Kritis >48 jam' : ($ageHours >= 24 ? 'Terlambat >24 jam' : ($ageHours >= 2 ? '2-24 jam' : '<2 jam')));
         return [
-            'uuid' => $payment->uuid, 'order_uuid' => $payment->order_uuid, 'date' => $date->toDateString(), 'time' => $date->translatedFormat('d M Y H:i'),
+            'uuid' => $payment->uuid, 'order_uuid' => $payment->order_uuid, 'date' => $date->toDateString(), 'time' => $date->translatedFormat('d M Y H:i'), 'sort_at' => $date->getTimestamp(),
             'method' => $method, 'method_label' => $labels[$method], 'status' => $status, 'status_label' => $this->statusLabel($status),
-            'amount' => $this->paymentAmount($payment), 'order' => $payment->order?->order_number ?: '-',
+            'amount' => $this->paymentAmount($payment), 'order' => $payment->order_number ?: '-',
             'order_url' => $payment->order_uuid ? route('orders.show', $payment->order_uuid) : null,
             'proof_url' => ($payment->order_uuid && $payment->proof_image_path) ? route('orders.payments.proof', [$payment->order_uuid, $payment->uuid]) : null,
             'verification' => $verification, 'verification_label' => $this->verificationLabel($verification), 'has_proof' => (bool) $payment->proof_image_path,
@@ -268,7 +383,7 @@ class PaymentAnalyticsService
     private function statusLabel(string $status): string { return match ($status) { 'paid' => 'Lunas', 'failed' => 'Gagal', default => 'Menunggu' }; }
 
     private function paymentAmount(Payment $payment): float
-    { $gross = (float) ($payment->gross_amount ?? 0); $amount = (float) ($payment->amount ?? 0); $orderAmount = (float) ($payment->order?->total_amount ?: $payment->order?->amount ?: 0); return $gross ?: $amount ?: $orderAmount; }
+    { $gross = (float) ($payment->gross_amount ?? 0); $amount = (float) ($payment->amount ?? 0); $orderAmount = (float) (($payment->order_total_amount ?: $payment->order_amount) ?: 0); return $gross ?: $amount ?: $orderAmount; }
 
     private function methodLabels(?SystemSetting $setting): array
     { return ['midtrans'=>'Midtrans','qris_manual'=>filled($setting?->qris_merchant_name)?'QRIS Manual — '.$setting->qris_merchant_name:'QRIS Manual','transfer_manual'=>filled($setting?->transfer_bank_name)?'Transfer Manual — '.$setting->transfer_bank_name:'Transfer Manual','lainnya'=>'Lainnya']; }
