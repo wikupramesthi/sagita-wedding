@@ -125,6 +125,13 @@ class OrderController extends Controller
                 'payment',
             ]);
 
+        if (! $isAdmin && $sort === 'latest') {
+            $orders->orderByRaw(
+                'CASE WHEN status = ? THEN 0 WHEN status = ? THEN 1 ELSE 2 END',
+                ['paid', 'partially_paid']
+            );
+        }
+
         match ($sort) {
             'oldest' => $orders->orderBy('created_at', 'asc'),
             'amount_desc' => $orders->orderBy('amount', 'desc'),

@@ -253,7 +253,7 @@ class PackageWeddingFeatureTest extends TestCase
             ->assertSee('Durasi Acara')
             ->assertSee('Lokasi Acara')
             ->assertSee('Bandingkan Paket')
-            ->assertSee('Penawaran')
+            ->assertSee('Lihat rincian harga')
             ->assertDontSee('Tanya Paket Ini')
             ->assertSee('Paket Intimate')
             ->assertSee('Paket Grand');
@@ -312,6 +312,7 @@ class PackageWeddingFeatureTest extends TestCase
             ->assertViewIs('pages.mobile.package')
             ->assertSee('Jumlah tamu')
             ->assertSee('Anggaran maksimal')
+            ->assertSee('Lihat rincian harga')
             ->assertSee('Terapkan')
             ->assertSee('name="guests"', false)
             ->assertSee('name="budget_max"', false);

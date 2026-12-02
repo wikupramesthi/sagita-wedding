@@ -22,7 +22,7 @@ class ProfileTest extends TestCase
         $response->assertOk();
     }
 
-    public function test_mobile_member_profile_uses_the_indonesian_order_description(): void
+    public function test_mobile_member_profile_hides_vendor_directory_section(): void
     {
         Role::findOrCreate('user', 'web');
         $user = User::factory()->create();
@@ -34,8 +34,13 @@ class ProfileTest extends TestCase
             ->assertOk()
             ->assertViewIs('pages.mobile.profile')
             ->assertSee('<html lang="id">', false)
-            ->assertSee('Lihat detail, batalkan, dan pantau status pesanan Anda.')
-            ->assertDontSee('Lihat riwayat dan status pesanan Anda');
+            ->assertSee('Pesanan Saya')
+            ->assertDontSee('Lihat riwayat dan status pesanan Anda')
+            ->assertDontSee('Daftar Vendor')
+            ->assertDontSee('Kenali Vendor-mu')
+            ->assertSee('Yakin ingin keluar?')
+            ->assertSee('data-bs-target="#logoutConfirmationModal"', false)
+            ->assertSee('Ya, keluar');
     }
 
     public function test_profile_information_can_be_updated(): void

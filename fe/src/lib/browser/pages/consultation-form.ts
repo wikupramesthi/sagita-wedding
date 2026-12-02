@@ -20,6 +20,15 @@ const success = document.querySelector<HTMLDialogElement>(
 const whatsappConfirm = document.querySelector<HTMLAnchorElement>(
 	"#consultationWhatsappConfirm",
 );
+const backLink =
+	document.querySelector<HTMLAnchorElement>(".consultation-back");
+
+if (backLink && window.history.length > 1) {
+	backLink.addEventListener("click", (event) => {
+		event.preventDefault();
+		window.history.back();
+	});
+}
 
 if (
 	form &&

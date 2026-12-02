@@ -383,7 +383,7 @@ $promos = ($package->promos ?? collect())->map(function ($promo) {
 
         <div class="app-card p-4 mt-4 mb-4 checkout-input-card">
 
-            <h3 class="h5 fw-semibold mb-1">Tanggal Acara</h3>
+            <label for="event_date" class="h5 fw-semibold mb-1 d-block">Tanggal Acara</label>
 
             <p class="small text-muted2 mb-3">
                 Pemesanan minimal {{ $leadTimeDays }} hari sebelum acara.

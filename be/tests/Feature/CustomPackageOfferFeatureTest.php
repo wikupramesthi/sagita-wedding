@@ -159,6 +159,90 @@ class CustomPackageOfferFeatureTest extends TestCase
             ->assertRedirect(route('package-offer-requests.index'));
     }
 
+    public function test_member_package_request_pages_use_the_phone_layout_for_mobile_user_agents(): void
+    {
+        $mobileAgent = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 Mobile Safari/537.36';
+
+        $this->actingAs($this->member)
+            ->withHeader('User-Agent', $mobileAgent)
+            ->get(route('package-offer-requests.create'))
+            ->assertOk()
+            ->assertSee('class="phone"', false)
+            ->assertSee('id="package-offer-request-create"', false)
+            ->assertSee('Kebutuhan dan permintaan khusus');
+
+        $this->actingAs($this->member)
+            ->withHeader('User-Agent', $mobileAgent)
+            ->get(route('package-offer-requests.mine'))
+            ->assertOk()
+            ->assertSee('class="phone"', false)
+            ->assertSee('Permintaan Paket Saya');
+
+        $packageRequest = CustomPackageOfferRequest::create([
+            'user_uuid' => $this->member->uuid,
+            'request_details' => 'Kami membutuhkan dekorasi dan koordinator acara.',
+            'status' => 'submitted',
+            'review_due_at' => now()->addDay(),
+        ]);
+
+        $this->actingAs($this->member)
+            ->withHeader('User-Agent', $mobileAgent)
+            ->get(route('package-offer-requests.show', $packageRequest->uuid))
+            ->assertOk()
+            ->assertSee('class="phone"', false)
+            ->assertSee('Detail Permintaan Paket')
+            ->assertSee('Percakapan');
+    }
+
+    public function test_member_private_offer_pages_use_the_phone_layout_for_mobile_user_agents(): void
+    {
+        Notification::fake();
+        $mobileAgent = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 Mobile Safari/537.36';
+
+        $this->actingAs($this->admin)
+            ->post(route('package-offers.store'), $this->offerPayload())
+            ->assertRedirect();
+        $offer = CustomPackageOffer::firstOrFail();
+        $this->actingAs($this->admin)
+            ->post(route('package-offers.send', $offer->uuid))
+            ->assertRedirect();
+
+        $this->actingAs($this->member)
+            ->withHeader('User-Agent', $mobileAgent)
+            ->get(route('package-offers.mine'))
+            ->assertOk()
+            ->assertSee('class="phone"', false)
+            ->assertSee('Penawaran Saya')
+            ->assertSee($offer->title);
+
+        $this->actingAs($this->member)
+            ->withHeader('User-Agent', $mobileAgent)
+            ->get(route('package-offers.show', $offer->uuid))
+            ->assertOk()
+            ->assertSee('class="phone"', false)
+            ->assertSee('Rincian layanan')
+            ->assertSee('Pilih')
+            ->assertSee('Minta revisi')
+            ->assertSee('Tolak penawaran');
+
+        $option = $offer->options()->firstOrFail();
+        $this->actingAs($this->member)
+            ->withHeader('User-Agent', $mobileAgent)
+            ->post(route('package-offers.respond', $offer->uuid), [
+                'action' => 'accept',
+                'option_uuid' => $option->uuid,
+            ])
+            ->assertRedirect(route('package-offers.checkout', $offer->uuid));
+
+        $this->actingAs($this->member)
+            ->withHeader('User-Agent', $mobileAgent)
+            ->get(route('package-offers.checkout', $offer->uuid))
+            ->assertOk()
+            ->assertSee('class="phone"', false)
+            ->assertSee('Konfirmasi pesanan')
+            ->assertSee('Buat Pesanan dan Lanjutkan Pembayaran');
+    }
+
     public function test_member_package_catalog_shows_only_their_current_sent_offer(): void
     {
         $this->actingAs($this->admin)

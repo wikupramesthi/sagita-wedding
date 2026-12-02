@@ -15,19 +15,21 @@
                 </h1>
             </div>
             <a href="{{ route('notifications.index') }}"
-                class="app-card border-0 rounded-circle position-relative d-flex align-items-center justify-content-center text-dark text-decoration-none"
-                style="height: 44px; width: 44px; border-radius: 50% !important"
+                class="app-card border-0 rounded-circle position-relative d-flex align-items-center justify-content-center text-dark text-decoration-none flex-shrink-0"
+                style="height: 44px; width: 44px; aspect-ratio: 1; border-radius: 50% !important"
                 aria-label="{{ __('mobile.notifications') }}">
                 <i class="bi bi-bell"></i>
                 @if (!empty($unreadCount))
                 <span
                     class="position-absolute rounded-circle"
                     style="
-                    height: 8px;
-                    width: 8px;
+                    height: 10px;
+                    width: 10px;
                     background: var(--terra);
-                    top: 10px;
-                    right: 10px;
+                    top: 6px;
+                    right: 6px;
+                    border: 2px solid #fff;
+                    box-sizing: border-box;
                   "></span>
                 @endif
             </a>
@@ -71,10 +73,10 @@
                     <p class="eyebrow mb-1">Khusus untuk Anda</p>
                     <h2 class="h6 fw-semibold mb-0">Penawaran paket privat</h2>
                 </div>
-                <a href="{{ route('package-offer-requests.create') }}" class="btn btn-sm btn-outline-primary text-nowrap">Ajukan</a>
+                <a href="{{ route('package-offer-requests.create') }}" class="btn btn-sm btn-sage text-nowrap">Minta paket khusus</a>
             </div>
             @forelse ($myPackageOffers as $offer)
-            <a href="{{ route('package-offers.show', $offer->uuid) }}" class="d-flex justify-content-between align-items-center gap-2 border rounded-3 p-3 mt-3 text-decoration-none">
+            <a href="{{ route('package-offers.show', $offer->uuid) }}" class="d-flex justify-content-between align-items-center gap-2 border rounded-3 p-3 mt-3 text-decoration-none text-dark">
                 <span class="min-w-0">
                     <span class="fw-semibold d-block text-truncate">{{ $offer->title }}</span>
                     <small class="text-muted2">{{ $offer->options->count() }} pilihan · Versi {{ $offer->version }}</small>
@@ -90,14 +92,17 @@
             <div class="border-top mt-3 pt-3">
                 <div class="small fw-semibold mb-2">Permintaan terbaru</div>
                 @foreach ($myPackageRequests as $packageRequest)
-                <a href="{{ route('package-offer-requests.show', $packageRequest->uuid) }}" class="d-flex justify-content-between gap-2 py-2 text-decoration-none">
+                <a href="{{ route('package-offer-requests.show', $packageRequest->uuid) }}" class="d-flex justify-content-between gap-2 py-2 text-decoration-none text-dark">
                     <span class="small text-truncate">{{ \Illuminate\Support\Str::limit($packageRequest->request_details, 55) }}</span>
                     <span class="small text-muted text-nowrap">{{ ['submitted' => 'Menunggu', 'in_review' => 'Ditinjau', 'quoted' => 'Ditawarkan', 'closed' => 'Ditutup'][$packageRequest->status] ?? 'Dalam proses' }}</span>
                 </a>
                 @endforeach
             </div>
             @endif
-            <a href="{{ route('package-offer-requests.mine') }}" class="small d-block mt-2">Lihat semua permintaan dan penawaran</a>
+            <a href="{{ route('package-offer-requests.mine') }}" class="small d-inline-flex align-items-center gap-1 mt-2 text-decoration-none text-sage fw-semibold">
+                Lihat semua permintaan dan penawaran
+                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
         </div>
 
         <section class="mt-4" aria-labelledby="mobile-wedding-plan-title">
@@ -114,34 +119,58 @@
 
                 @if ($planningOrders->isNotEmpty())
                     @php
-                        $mobilePlanningOrder = $planningOrders->sortByDesc('created_at')->first();
+                        $mobilePlanningOrder = $dashboardChecklistOrder
+                            ?? $planningOrders->sortByDesc('created_at')->first();
+                        $mobileOrderTotal = (float) $mobilePlanningOrder->full_amount;
+                        $mobileOrderPaid = (float) $mobilePlanningOrder->amount_paid_value;
+                        $mobileOrderRemaining = max(0, $mobileOrderTotal - $mobileOrderPaid);
+                        $mobileOrderProgress = $mobileOrderTotal > 0
+                            ? (int) min(100, round($mobileOrderPaid / $mobileOrderTotal * 100))
+                            : 0;
                     @endphp
                     <div class="border rounded-3 p-3 mt-3">
-                        <div class="small text-muted2">Pesanan paket aktif</div>
+                        <div class="small text-muted2">
+                            @if ($mobilePlanningOrder->event_date)
+                                {{ $mobilePlanningOrder->event_date->lt(today()) ? 'Pesanan dengan acara terakhir' : 'Pesanan dengan acara terdekat' }}
+                            @else
+                                Pesanan terbaru · tanggal acara belum ditentukan
+                            @endif
+                        </div>
                         <div class="fw-semibold">{{ $mobilePlanningOrder->package?->name ?? 'Paket Pernikahan' }}</div>
                         <div class="small text-muted2">{{ $mobilePlanningOrder->order_number }}</div>
                         <div class="small mt-2">
-                            Tanggal acara:
-                            <span class="fw-semibold">{{ $planningEventDate?->translatedFormat('d F Y') ?? 'Belum ditentukan' }}</span>
+                            @if ($mobilePlanningOrder->event_date?->lt(today()))
+                                Tanggal acara sudah lewat:
+                            @else
+                                Tanggal acara:
+                            @endif
+                            <span class="fw-semibold">{{ $mobilePlanningOrder->event_date?->translatedFormat('d F Y') ?? 'Belum ditentukan' }}</span>
                         </div>
+                        @if ($mobilePlanningOrder->event_date?->lt(today()))
+                            <p class="small text-muted2 mt-1 mb-0">Jika acara dijadwalkan ulang, hubungi tim Sagita.</p>
+                        @endif
                         <div class="progress mt-3" style="height:6px">
-                            <div class="progress-bar bg-success" role="progressbar" style="width:{{ $planningBudgetProgress }}%" aria-valuenow="{{ $planningBudgetProgress }}" aria-valuemin="0" aria-valuemax="100"></div>
+                            <div class="progress-bar bg-success" role="progressbar" style="width:{{ $mobileOrderProgress }}%" aria-valuenow="{{ $mobileOrderProgress }}" aria-valuemin="0" aria-valuemax="100"></div>
                         </div>
                         <div class="row g-2 mt-2 text-center">
                             <div class="col-4">
-                                <div class="small text-muted2">Total</div>
-                                <div class="small fw-semibold">Rp {{ number_format($planningOrderTotal, 0, ',', '.') }}</div>
+                                <div class="small text-muted2">Total pesanan</div>
+                                <div class="small fw-semibold">Rp {{ number_format($mobileOrderTotal, 0, ',', '.') }}</div>
                             </div>
                             <div class="col-4">
                                 <div class="small text-muted2">Dibayar</div>
-                                <div class="small fw-semibold text-success">Rp {{ number_format($planningPaidTotal, 0, ',', '.') }}</div>
+                                <div class="small fw-semibold text-success">Rp {{ number_format($mobileOrderPaid, 0, ',', '.') }}</div>
                             </div>
                             <div class="col-4">
                                 <div class="small text-muted2">Sisa</div>
-                                <div class="small fw-semibold text-danger">Rp {{ number_format($planningRemainingTotal, 0, ',', '.') }}</div>
+                                <div class="small fw-semibold text-danger">Rp {{ number_format($mobileOrderRemaining, 0, ',', '.') }}</div>
                             </div>
                         </div>
-                        <a href="{{ route('orders.index') }}" class="btn btn-sm btn-outline-primary w-100 mt-3">Lihat pesanan & pembayaran</a>
+                        <p class="small text-muted2 mt-2 mb-0">Rincian pembayaran untuk pesanan ini. Buka semua pesanan untuk melihat yang lain.</p>
+                        <a href="{{ route('orders.index') }}" class="small d-flex justify-content-between align-items-center gap-2 mt-3 py-3 border-top text-decoration-none text-sage fw-semibold">
+                            Lihat pesanan & pembayaran
+                            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </a>
                     </div>
                 @else
                     <div class="small text-muted2 mt-3">
@@ -153,7 +182,7 @@
 
             <div class="app-card p-3 mt-3">
                 <h3 class="h6 fw-semibold mb-1">Rekap Pembayaran dan Bukti Transfer</h3>
-                <p class="small text-muted2 mb-3">Ringkasan ini mengikuti lima pesanan paket terbaru. Pembayaran yang disetujui mengurangi sisa tagihan.</p>
+                <p class="small text-muted2 mb-3">Rekap pembayaran hingga lima pesanan paket aktif terbaru. Pembayaran yang disetujui mengurangi sisa tagihan.</p>
                 <div class="progress mb-3" style="height:6px">
                     <div class="progress-bar bg-success" role="progressbar" style="width:{{ $paymentProgress }}%" aria-valuenow="{{ $paymentProgress }}" aria-valuemin="0" aria-valuemax="100"></div>
                 </div>
@@ -199,22 +228,10 @@
                 @else
                     <div class="small text-muted2 mt-3">Belum ada bukti pembayaran yang diunggah.</div>
                 @endif
-                <a href="{{ route('orders.index') }}" class="btn btn-sm btn-outline-primary w-100 mt-3">Lihat semua pesanan dan pembayaran</a>
-            </div>
-
-            <div class="app-card p-3 mt-3">
-                <h3 class="h6 fw-semibold mb-3">Timeline persiapan</h3>
-                <div class="d-grid gap-3">
-                    @foreach ($planningTimeline as $milestone)
-                        <div class="d-flex gap-3 align-items-start">
-                            <span class="rounded-circle bg-sage-soft flex-shrink-0 mt-1" style="width:10px;height:10px"></span>
-                            <div class="small">
-                                <div class="fw-semibold">{{ $milestone['label'] }}</div>
-                                <div class="text-muted2">{{ $milestone['date']?->translatedFormat('d M Y') ?? $milestone['offset'] }}</div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
+                <a href="{{ route('orders.index') }}" class="small d-flex justify-content-between align-items-center gap-2 mt-3 py-3 border-top text-decoration-none text-sage fw-semibold">
+                    Lihat semua pesanan dan pembayaran
+                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
             </div>
 
             @if ($dashboardChecklistOrder && $dashboardChecklistItems->isNotEmpty())
@@ -237,7 +254,17 @@
                             </form>
                             <div class="flex-grow-1">
                                 <div class="small fw-semibold {{ $item->status === 'completed' ? 'text-decoration-line-through text-muted' : '' }}">{{ $item->title }}</div>
-                                @if ($item->due_at)<div class="m-micro text-muted2">Target {{ $item->due_at->translatedFormat('d M Y') }}</div>@endif
+                                @if ($item->due_at)
+                                    @if ($item->status === 'completed')
+                                        <div class="m-micro text-muted2">Selesai · {{ $item->due_at->translatedFormat('d M Y') }}</div>
+                                    @elseif ($item->due_at->lt(today()))
+                                        <div class="m-micro text-danger fw-semibold">Terlambat · {{ $item->due_at->translatedFormat('d M Y') }}</div>
+                                    @elseif ($item->due_at->isToday())
+                                        <div class="m-micro text-muted2">Target hari ini</div>
+                                    @else
+                                        <div class="m-micro text-muted2">Target {{ $item->due_at->translatedFormat('d M Y') }}</div>
+                                    @endif
+                                @endif
                             </div>
                         </div>
                     @endforeach

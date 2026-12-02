@@ -16,6 +16,7 @@ use App\Notifications\OrderBaruNotification;
 use App\Services\CustomPackageWorkflowAudit;
 use App\Services\EventDateReservationService;
 use App\Services\TelegramAdminNotifier;
+use App\Support\MemberView;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -459,6 +460,10 @@ class CustomPackageOfferController extends Controller
             ->latest('sent_at')
             ->paginate(15);
 
+        if (MemberView::isMobile()) {
+            return view('pages.mobile.package-offers.mine', compact('offers'));
+        }
+
         return view('pages.package-offers.mine', compact('offers'));
     }
 
@@ -489,6 +494,10 @@ class CustomPackageOfferController extends Controller
         $isLatest = $offer->isLatestVersion($isAdmin);
         $activeOrder = $offer->orders->first(fn (Order $order) => in_array($order->status, ['partially_paid', 'paid'], true)
             || ($order->status === 'pending' && ! $order->expired_at?->isPast()));
+
+        if (! $isAdmin && MemberView::isMobile()) {
+            return view('pages.mobile.package-offers.show', compact('offer', 'versions', 'isAdmin', 'isLatest', 'activeOrder'));
+        }
 
         return view('pages.package-offers.show', compact('offer', 'versions', 'isAdmin', 'isLatest', 'activeOrder'));
     }
@@ -751,6 +760,10 @@ class CustomPackageOfferController extends Controller
         abort_unless($offer->selectedOption, 404);
         $selectedOption = $offer->selectedOption;
         $dueNow = (int) round($selectedOption->total_amount * ($selectedOption->deposit_percentage / 100));
+
+        if (MemberView::isMobile()) {
+            return view('pages.mobile.package-offers.checkout', compact('offer', 'selectedOption', 'dueNow'));
+        }
 
         return view('pages.package-offers.checkout', compact('offer', 'selectedOption', 'dueNow'));
     }

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\CustomPackageRequestNotification;
 use App\Services\CustomPackageWorkflowAudit;
 use App\Services\TelegramAdminNotifier;
+use App\Support\MemberView;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -38,12 +39,20 @@ class CustomPackageOfferRequestController extends Controller
             ->latest()
             ->paginate(15);
 
+        if (MemberView::isMobile()) {
+            return view('pages.mobile.package-offer-requests.mine', compact('requests'));
+        }
+
         return view('pages.package-offer-requests.mine', compact('requests'));
     }
 
     public function create()
     {
         abort_unless(auth()->user()?->hasRole('user') && auth()->user()->can('package.member'), 404);
+
+        if (MemberView::isMobile()) {
+            return view('pages.mobile.package-offer-requests.create');
+        }
 
         return view('pages.package-offer-requests.create');
     }
@@ -232,13 +241,19 @@ class CustomPackageOfferRequestController extends Controller
             $packageOfferRequest->load('workflowEvents.actor');
         }
 
-        return view('pages.package-offer-requests.show', [
+        $viewData = [
             'packageRequest' => $packageOfferRequest,
             'isAdmin' => $isAdmin,
             'canReply' => ($isAdmin && $user->can('package.update')) ||
                 ($user?->hasRole('user') && $packageOfferRequest->user_uuid === $user->uuid),
             'admins' => $isAdmin ? User::role(['super-admin', 'admin'])->orderBy('name')->get(['uuid', 'name']) : collect(),
-        ]);
+        ];
+
+        if (! $isAdmin && MemberView::isMobile()) {
+            return view('pages.mobile.package-offer-requests.show', $viewData);
+        }
+
+        return view('pages.package-offer-requests.show', $viewData);
     }
 
     public function storeMessage(

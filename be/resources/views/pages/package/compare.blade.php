@@ -122,7 +122,7 @@
                         </button>
                     </form>
                     <a href="{{ route('packages.quotation', $quotationParams) }}" class="package-list-btn">
-                        <i class="bi bi-file-earmark-pdf"></i>Penawaran
+                        <i class="bi bi-file-earmark-pdf"></i>Lihat rincian harga
                     </a>
                 </div>
                 <a href="{{ route('checkout.package', $package->uuid) }}" class="package-list-btn primary">

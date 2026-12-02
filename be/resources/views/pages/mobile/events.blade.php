@@ -14,11 +14,11 @@
             </a>
             <a href="{{ route('notifications.index') }}"
                 class="app-card border-0 rounded-circle position-relative d-flex align-items-center justify-content-center text-dark text-decoration-none flex-shrink-0"
-                style="height: 44px; width: 44px; border-radius: 50% !important" aria-label="{{ __('mobile.notifications') }}">
+                style="height: 44px; width: 44px; aspect-ratio: 1; border-radius: 50% !important" aria-label="{{ __('mobile.notifications') }}">
                 <i class="bi bi-bell"></i>
                 @if (!empty($unreadCount))
                     <span class="position-absolute rounded-circle"
-                        style="height: 8px; width: 8px; background: var(--terra); top: 10px; right: 10px;"></span>
+                        style="height: 10px; width: 10px; background: var(--terra); top: 6px; right: 6px; border: 2px solid #fff; box-sizing: border-box;"></span>
                 @endif
             </a>
         </div>

@@ -1,5 +1,5 @@
 /* Sagita Wedding member SW — ringan: cache aset statis, navigasi network-first. */
-const CACHE = "Sagita Wedding-mobile-v1";
+const CACHE = "Sagita Wedding-mobile-v2";
 const STATIC_PATTERNS = [
     /\/dist\//,
     /\/img\//,

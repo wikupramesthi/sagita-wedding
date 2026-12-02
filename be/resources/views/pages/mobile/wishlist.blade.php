@@ -262,7 +262,7 @@
                 </button>
             </form>
             <a href="{{ route('packages.quotation', $quotationParams) }}" class="mobile-list-btn">
-                <i class="bi bi-file-earmark-text"></i>Penawaran
+                <i class="bi bi-file-earmark-text"></i>Lihat rincian harga
             </a>
             <a href="{{ route('checkout.package', $package->uuid) }}" class="mobile-list-btn primary">
                 <i class="bi bi-arrow-right"></i>Pilih Paket

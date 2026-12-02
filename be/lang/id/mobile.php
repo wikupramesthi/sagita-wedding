@@ -5,6 +5,7 @@ return [
     'home' => 'Beranda',
     'plans' => 'Paket',
     'book' => 'Pesan',
+    'consultation' => 'Konsultasi',
     'orders' => 'Pesanan',
     'profile' => 'Profil',
 
@@ -257,18 +258,18 @@ return [
     'confirm_password_placeholder' => 'Konfirmasi password baru',
     'update_password' => 'Perbarui Password',
     'logout' => 'Keluar',
+    'logout_confirmation_title' => 'Yakin ingin keluar?',
+    'logout_confirmation_message' => 'Anda akan keluar dari akun ini.',
+    'logout_confirmation_confirm' => 'Ya, keluar',
     'desktop_view' => 'Tampilan desktop',
     'language' => 'Bahasa',
 
     // Vendor
     'our_team' => 'Tim Kami',
     'vendor' => 'Vendor',
-    'vendor_list' => 'Daftar Vendor',
     'about' => 'Tentang',
     'meet_vendors' => 'Kenali Vendor Kami',
     'find_vendor' => 'Cari Vendor-mu',
-    'meet_your_vendors' => 'Kenali Vendor-mu',
-    'meet_vendors_desc' => 'Vendor & kategori vendor',
 
     // Event
     'events_workshops' => 'Acara & Workshop',
@@ -310,7 +311,7 @@ return [
     'unread' => 'Belum dibaca',
     'all_caught_up' => 'Semua sudah dibaca.',
     'notif_empty_desc' => 'Konfirmasi pesanan, pembayaran, dan jadwal acara akan tampil di sini.',
-    'unread_line' => 'Kamu punya :count pesan belum dibaca.',
+    'unread_line' => 'Kamu punya :count notifikasi belum dibaca.',
     'rated_of' => 'Nilai :n dari 5',
     'tap_upload_suffix' => '· bisa upload bukti',
     'expiring_count' => ':count segera berakhir',

@@ -79,6 +79,21 @@ class MemberAuthorizationTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_member_can_browse_events_on_mobile(): void
+    {
+        $member = $this->member();
+        $member->givePermissionTo(Permission::firstOrCreate(
+            ['name' => 'events.index', 'guard_name' => 'web']
+        ));
+
+        $this->actingAs($member)
+            ->withHeader('User-Agent', 'Mozilla/5.0 (Linux; Android 15; Pixel 8) Mobile')
+            ->get(route('events.index'))
+            ->assertOk()
+            ->assertSee('class="phone"', false)
+            ->assertSee('Acara &amp; Workshop', false);
+    }
+
     public function test_member_cannot_use_global_search(): void
     {
         $this->actingAs($this->member())

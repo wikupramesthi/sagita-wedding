@@ -100,9 +100,18 @@ class MemberDashboardService
 
     private function planningEventOrder(Collection $planningOrders): ?Order
     {
-        return $planningOrders->first(
-            fn (Order $order) => $order->event_date?->greaterThanOrEqualTo(today())
-        ) ?? $planningOrders->first(fn (Order $order) => $order->event_date !== null);
+        $ordersWithEventDate = $planningOrders->filter(
+            fn (Order $order) => $order->event_date !== null
+        );
+
+        return $ordersWithEventDate
+            ->filter(fn (Order $order) => $order->event_date->greaterThanOrEqualTo(today()))
+            ->sortBy(fn (Order $order) => $order->event_date->toDateString())
+            ->first()
+            ?? $ordersWithEventDate
+                ->sortByDesc(fn (Order $order) => $order->event_date->toDateString())
+                ->first()
+            ?? $planningOrders->sortByDesc('created_at')->first();
     }
 
     private function checklistItems(?Order $order): Collection

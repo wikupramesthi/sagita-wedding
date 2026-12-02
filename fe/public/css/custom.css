@@ -338,6 +338,10 @@ main:not(.consultation-shell) > section.site-section--compact {
 	color: #382f30;
 }
 
+.home-package-cta {
+	border-color: var(--package-accent);
+}
+
 .package-price-card__button:hover {
 	border-color: var(--package-accent);
 	color: var(--package-accent);
@@ -2124,21 +2128,27 @@ textarea:focus {
 
 @media (max-width: 640px) {
 	.consultation-captcha {
-		grid-template-columns: minmax(0, 1fr) auto auto auto;
-		gap: 0.45rem;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2.65rem;
+		gap: 0.6rem;
+	}
+
+	.consultation-captcha > div {
+		grid-column: 1 / -1;
 	}
 
 	.consultation-captcha-code {
-		width: 7.5rem;
+		width: 100%;
+		max-width: 10rem;
 	}
 
 	.consultation-captcha input[type="text"] {
-		width: 5.75rem;
-		font-size: 0.72rem;
+		width: 100%;
+		min-width: 0;
+		font-size: 0.78rem;
 	}
 
 	.consultation-captcha button {
-		width: 2.35rem;
+		width: 2.65rem;
 		height: 2.65rem;
 	}
 }

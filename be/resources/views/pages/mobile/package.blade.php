@@ -1103,7 +1103,7 @@
                 </button>
             </form>
             <a href="{{ route('packages.quotation', $quotationParams) }}" class="package-tool-link">
-                <i class="bi bi-file-earmark-text"></i>Penawaran
+                <i class="bi bi-file-earmark-text"></i>Lihat rincian harga
             </a>
         </div>
         @endif

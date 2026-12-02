@@ -57,7 +57,7 @@
                 class="tab-item tab-booking "
                 onclick="window.location.href='{{ route('consultation.form') }}'">
                 <span class="ico"><i class="bi bi-telephone"></i></span>
-                <span>{{ __('mobile.book') }}</span>
+                <span>{{ __('mobile.consultation') }}</span>
             </button>
 
             <button type="button"

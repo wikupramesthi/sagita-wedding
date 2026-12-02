@@ -106,6 +106,68 @@ class OrderWorkflowFeatureTest extends TestCase
         ]);
     }
 
+    public function test_member_orders_prioritize_paid_then_verified_down_payments_on_default_sort(): void
+    {
+        $this->order->forceFill(['created_at' => now()->subMinute()])->save();
+        $pendingOption = PackageOption::create([
+            'package_uuid' => $this->package->uuid,
+            'name' => 'Paket Alternatif',
+            'price' => 10000000,
+            'duration' => 1,
+            'duration_unit' => 'month',
+            'quota' => 1,
+        ]);
+
+        $paidOrder = Order::create([
+            'user_uuid' => $this->member->uuid,
+            'order_number' => 'ORD-WORKFLOW-PAID-'.strtoupper(uniqid()),
+            'type' => 'package',
+            'package_uuid' => $this->package->uuid,
+            'package_option_uuid' => $this->option->uuid,
+            'event_date' => today()->addMonths(6)->toDateString(),
+            'amount' => 10000000,
+            'payment_scheme' => 'dp30',
+            'total_amount' => 10000000,
+            'amount_paid' => 10000000,
+            'remaining_amount' => 0,
+            'status' => 'paid',
+            'paid_at' => now(),
+            'expired_at' => now()->addHours(24),
+            'addons' => [],
+        ]);
+        $paidOrder->forceFill(['created_at' => now()->subSeconds(30)])->save();
+
+        $pendingOrder = Order::create([
+            'user_uuid' => $this->member->uuid,
+            'order_number' => 'ORD-WORKFLOW-PENDING-'.strtoupper(uniqid()),
+            'type' => 'package',
+            'package_uuid' => $this->package->uuid,
+            'package_option_uuid' => $pendingOption->uuid,
+            'event_date' => today()->addMonths(6)->toDateString(),
+            'amount' => 2000000,
+            'payment_scheme' => 'dp30',
+            'total_amount' => 10000000,
+            'amount_paid' => 0,
+            'remaining_amount' => 10000000,
+            'status' => 'pending',
+            'expired_at' => now()->addHours(24),
+            'addons' => [],
+        ]);
+        $pendingOrder->forceFill(['created_at' => now()])->save();
+
+        $response = $this->actingAs($this->member)
+            ->withHeader('User-Agent', 'Mozilla/5.0 (Linux; Android 15; Pixel 8) Mobile')
+            ->get(route('orders.index'))
+            ->assertOk()
+            ->assertViewIs('pages.mobile.orders');
+
+        $orders = $response->viewData('orders');
+        $this->assertSame(
+            [$paidOrder->uuid, $this->order->uuid, $pendingOrder->uuid],
+            array_map(static fn (Order $order): string => $order->uuid, $orders->items())
+        );
+    }
+
     public function test_admin_can_update_contract_and_checklist_templates(): void
     {
         $this->actingAs($this->admin)

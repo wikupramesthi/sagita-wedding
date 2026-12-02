@@ -507,7 +507,7 @@
 
                         @if (\Illuminate\Support\Facades\Route::has('packages.quotation'))
                         <a href="{{ route('packages.quotation', $quotationParams) }}" class="package-details-link" target="_blank" rel="noopener noreferrer">
-                            <i class="bi bi-file-earmark-text"></i>Lihat Penawaran
+                            <i class="bi bi-file-earmark-text"></i>Lihat rincian harga
                         </a>
                         @endif
                     </div>

@@ -148,13 +148,9 @@ main {
     border-radius: 999px;
     font-size: 22px;
 }
-.tabbar button.active {
-    color: var(--sage);
-    font-weight: 600;
-}
 .tabbar button.active .ico {
-    background-image: var(--grad-sage);
-    color: #fff;
+    background: none;
+    color: var(--sage);
 }
 .hero {
     border-radius: 28px;

@@ -6,6 +6,7 @@ use App\Models\Package\Package;
 use App\Models\Package\PackageOption;
 use App\Models\Payment\Order;
 use App\Models\Payment\Payment;
+use App\Models\Payment\WeddingChecklistItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -251,6 +252,7 @@ class DashboardOrderSummaryTest extends TestCase
             ->assertOk()
             ->assertViewIs('pages.mobile.home')
             ->assertSee('Rencana pernikahan')
+            ->assertSee('Minta paket khusus')
             ->assertDontSee('Art of Living')
             ->assertDontSee('Yoga')
             ->assertDontSee('YogaRoots')
@@ -264,6 +266,65 @@ class DashboardOrderSummaryTest extends TestCase
             ->assertSee(route('consultation.form'), false)
             ->assertSee('bi-telephone', false)
             ->assertSee(route('checkout.package', $recommendedPackage->uuid), false);
+    }
+
+    public function test_mobile_dashboard_uses_the_nearest_upcoming_order_and_marks_overdue_checklist_items(): void
+    {
+        $member = $this->userWithRole('user');
+        $farthestOrder = $this->packageOrder($member);
+        $farthestOrder->update(['event_date' => today()->addMonths(8)->toDateString()]);
+        $nearestOrder = $this->packageOrder($member);
+        $nearestOrder->update(['event_date' => today()->addMonths(4)->toDateString()]);
+        $pastOrder = $this->packageOrder($member);
+        $pastOrder->update(['event_date' => today()->subDays(10)->toDateString()]);
+        $dueAt = today()->subDays(2);
+
+        WeddingChecklistItem::create([
+            'order_uuid' => $nearestOrder->uuid,
+            'title' => 'Konfirmasi vendor',
+            'due_at' => $dueAt->toDateString(),
+        ]);
+        $completedDueAt = today()->subDays(5);
+        WeddingChecklistItem::create([
+            'order_uuid' => $nearestOrder->uuid,
+            'title' => 'Tentukan konsep',
+            'due_at' => $completedDueAt->toDateString(),
+            'status' => 'completed',
+        ]);
+
+        $this->actingAs($member)
+            ->withHeader('User-Agent', 'Mozilla/5.0 (Linux; Android 15; Pixel 8) Mobile')
+            ->get(route('dashboard.index'))
+            ->assertOk()
+            ->assertViewIs('pages.mobile.home')
+            ->assertSee('3 pesanan aktif')
+            ->assertSee('Pesanan dengan acara terdekat')
+            ->assertSee($nearestOrder->order_number)
+            ->assertDontSee($farthestOrder->order_number)
+            ->assertDontSee($pastOrder->order_number)
+            ->assertSee('Rincian pembayaran untuk pesanan ini.')
+            ->assertSee('Terlambat · '.$dueAt->translatedFormat('d M Y'))
+            ->assertSee('Selesai · '.$completedDueAt->translatedFormat('d M Y'));
+    }
+
+    public function test_mobile_dashboard_marks_past_event_dates_and_selects_the_latest_past_event(): void
+    {
+        $member = $this->userWithRole('user');
+        $latestPastOrder = $this->packageOrder($member);
+        $latestPastOrder->update(['event_date' => today()->subDays(2)->toDateString()]);
+        $olderPastOrder = $this->packageOrder($member);
+        $olderPastOrder->update(['event_date' => today()->subDays(10)->toDateString()]);
+
+        $this->actingAs($member)
+            ->withHeader('User-Agent', 'Mozilla/5.0 (Linux; Android 15; Pixel 8) Mobile')
+            ->get(route('dashboard.index'))
+            ->assertOk()
+            ->assertViewIs('pages.mobile.home')
+            ->assertSee('Tanggal acara sudah lewat:')
+            ->assertSee('Pesanan dengan acara terakhir')
+            ->assertSee('Jika acara dijadwalkan ulang, hubungi tim Sagita.')
+            ->assertSee($latestPastOrder->order_number)
+            ->assertDontSee($olderPastOrder->order_number);
     }
 
     public function test_new_mobile_member_sees_timeline_and_budget_search_without_orders(): void

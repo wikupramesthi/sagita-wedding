@@ -255,6 +255,7 @@ class RoleSeeder extends Seeder
                 'checkout.package',
                 'dashboard.index',
                 'dashboard.submitSumber',
+                'events.index',
                 'memberships.index',
                 'memberships.show',
                 'orders.index',

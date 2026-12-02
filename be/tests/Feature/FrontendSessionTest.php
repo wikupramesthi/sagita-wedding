@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class FrontendSessionTest extends TestCase
@@ -78,5 +79,33 @@ class FrontendSessionTest extends TestCase
 
         $this->assertSame(0, DB::table('notifications')->where('notifiable_id', $user->uuid)->whereNull('read_at')->count());
         $this->assertSame(1, DB::table('notifications')->where('notifiable_id', $other->uuid)->whereNull('read_at')->count());
+    }
+
+    public function test_mobile_notifications_use_page_scroll_and_clean_legacy_messages(): void
+    {
+        Role::findOrCreate('user', 'web');
+        $user = User::factory()->create();
+        $user->assignRole('user');
+        DB::table('notifications')->insert([
+            'id' => (string) Str::uuid(),
+            'type' => 'LegacyNotification',
+            'notifiable_type' => User::class,
+            'notifiable_id' => $user->uuid,
+            'data' => json_encode(['message' => "Status program '' berubah dari 'pending' menjadi 'hadir'."]),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->withHeader('User-Agent', 'Mozilla/5.0 (Linux; Android 15; Pixel 8) Mobile')
+            ->get(route('notifications.index'))
+            ->assertOk()
+            ->assertViewIs('pages.mobile.notifications')
+            ->assertSee('Kamu punya 1 notifikasi belum dibaca.')
+            ->assertSee('Status program diperbarui')
+            ->assertSee("Status program berubah dari 'pending' menjadi 'hadir'.")
+            ->assertDontSee("program ''")
+            ->assertDontSee('max-height: calc(100vh - 310px)', false)
+            ->assertDontSee('overflow-y: auto', false);
     }
 }

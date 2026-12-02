@@ -156,50 +156,6 @@
         </div>
 
         {{-- ================================================= --}}
-        {{-- MY BOOKINGS --}}
-        {{-- ================================================= --}}
-
-        <div class="d-flex justify-content-between align-items-end mt-4">
-            <h3 class="h5 fw-semibold mb-0">{{ __('mobile.my_bookings') }}</h3>
-            <a href="{{ route('orders.index') }}"
-                class="btn btn-link p-0 text-terra fw-semibold text-small text-decoration-none">{{ __('mobile.view_all') }}</a>
-        </div>
-
-        <div class="app-card overflow-hidden gap-3 mt-3">
-            <a href="{{ route('orders.index') }}"
-                class="d-flex align-items-center gap-3 px-4 py-3 text-decoration-none text-dark">
-                <i class="bi bi-calendar-check text-sage"></i>
-                <div class="flex-fill">
-                    <p class="small fw-semibold mb-0">{{ __('mobile.manage_bookings') }}</p>
-                    <p class="mb-0 m-micro text-muted2">{{ __('mobile.manage_bookings_desc') }}</p>
-                </div>
-                <i class="bi bi-chevron-right text-muted2"></i>
-            </a>
-        </div>
-
-        {{-- ================================================= --}}
-        {{-- VENDOR --}}
-        {{-- ================================================= --}}
-
-        <div class="d-flex justify-content-between align-items-end mt-4">
-            <h3 class="h5 fw-semibold mb-0">{{ __('mobile.vendor_list') }}</h3>
-            <a href="{{ route('vendor.mobile') }}"
-                class="btn btn-link p-0 text-terra fw-semibold text-small text-decoration-none">{{ __('mobile.view_all') }}</a>
-        </div>
-
-        <div class="app-card overflow-hidden gap-3 mt-3">
-            <a href="{{ route('vendor.mobile') }}"
-                class="d-flex align-items-center gap-3 px-4 py-3 text-decoration-none text-dark">
-                <i class="bi bi-easel2 text-sage"></i>
-                <div class="flex-fill">
-                    <p class="small fw-semibold mb-0">{{ __('mobile.meet_your_vendors') }}</p>
-                    <p class="mb-0 m-micro text-muted2">{{ __('mobile.meet_vendors_desc') }}</p>
-                </div>
-                <i class="bi bi-chevron-right text-muted2"></i>
-            </a>
-        </div>
-
-        {{-- ================================================= --}}
         {{-- PERSONAL INFORMATION --}}
         {{-- ================================================= --}}
 
@@ -505,25 +461,6 @@
                 <i class="bi bi-chevron-right text-muted2"></i>
             </a>
 
-            <a
-                href="{{ route('orders.index') }}"
-                class="
-        text-decoration-none
-        text-dark
-        d-flex
-        align-items-center
-        gap-3
-        px-4
-        py-3
-        border-bottom
-    ">
-                <i class="bi bi-receipt text-sage"></i>
-
-                <span class="small fw-medium flex-fill">{{ __('mobile.my_orders') }}</span>
-
-                <i class="bi bi-chevron-right text-muted2"></i>
-            </a>
-
             <button
                 type="button"
                 id="pwa-install"
@@ -595,40 +532,34 @@
 
             {{-- Logout --}}
 
-            <form
-                method="POST"
-                action="{{ route('logout') }}">
+            <button
+                type="button"
+                data-bs-toggle="modal"
+                data-bs-target="#logoutConfirmationModal"
+                class="
+                    btn
+                    w-100
+                    text-start
+                    d-flex
+                    align-items-center
+                    gap-3
+                    px-4
+                    py-3
+                ">
 
-                @csrf
+                <i class="bi bi-box-arrow-right text-danger"></i>
 
-                <button
-                    type="submit"
+                <span
                     class="
-                        btn
-                        w-100
-                        text-start
-                        d-flex
-                        align-items-center
-                        gap-3
-                        px-4
-                        py-3
-                    ">
+                        small
+                        fw-medium
+                        flex-fill
+                        text-danger
+                    ">{{ __('mobile.logout') }}</span>
 
-                    <i class="bi bi-box-arrow-right text-danger"></i>
+                <i class="bi bi-chevron-right text-muted2"></i>
 
-                    <span
-                        class="
-                            small
-                            fw-medium
-                            flex-fill
-                            text-danger
-                        ">{{ __('mobile.logout') }}</span>
-
-                    <i class="bi bi-chevron-right text-muted2"></i>
-
-                </button>
-
-            </form>
+            </button>
 
         </div>
 
@@ -742,6 +673,49 @@
 
             </div>
 
+        </div>
+    </div>
+</div>
+
+{{-- LOGOUT CONFIRMATION MODAL --}}
+<div
+    class="modal fade"
+    id="logoutConfirmationModal"
+    tabindex="-1"
+    aria-labelledby="logoutConfirmationModalLabel"
+    aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header border-0 px-4 pt-4 pb-2">
+                <h5 class="modal-title fw-semibold" id="logoutConfirmationModalLabel">
+                    {{ __('mobile.logout_confirmation_title') }}
+                </h5>
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="{{ __('mobile.close') }}">
+                </button>
+            </div>
+
+            <div class="modal-body px-4 pt-2">
+                <p class="small text-muted2 mb-0">{{ __('mobile.logout_confirmation_message') }}</p>
+            </div>
+
+            <div class="modal-footer border-0 px-4 pt-0 pb-4">
+                <button
+                    type="button"
+                    class="btn btn-light border flex-fill"
+                    data-bs-dismiss="modal">{{ __('mobile.cancel') }}</button>
+
+                <form method="POST" action="{{ route('logout') }}" class="flex-fill">
+                    @csrf
+                    <button
+                        type="submit"
+                        class="btn btn-danger w-100">{{ __('mobile.logout_confirmation_confirm') }}</button>
+                </form>
+            </div>
         </div>
     </div>
 </div>

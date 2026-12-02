@@ -44,12 +44,24 @@
         </div>
 
         {{-- LIST --}}
-        <div class="d-grid gap-3 mt-3" style="max-height: calc(100vh - 310px); overflow-y: auto; padding-right: 2px;">
+        <div class="d-grid gap-3 mt-3">
             @forelse ($notifications as $notif)
                 @php
                     $payload = $notif->data ?? [];
                     $isUnread = is_null($notif->read_at);
                     $path = $payload['path'] ?? null;
+                    $notificationMessage = $payload['message'] ?? 'Detail belum tersedia.';
+
+                    if (is_string($notificationMessage) && str_contains($notificationMessage, "program ''")) {
+                        $notificationMessage = str_replace("program ''", 'program', $notificationMessage);
+                    }
+
+                    $notificationTitle = $payload['judul_kegiatan'] ?? null;
+                    if (blank($notificationTitle)) {
+                        $notificationTitle = is_string($notificationMessage) && str_starts_with($notificationMessage, 'Status program')
+                            ? 'Status program diperbarui'
+                            : 'Notifikasi';
+                    }
                 @endphp
                 <div class="app-card p-3 notif-item {{ $isUnread ? 'border' : '' }}"
                     data-notif-id="{{ $notif->id }}"
@@ -65,7 +77,7 @@
                         <div class="flex-fill min-w-0">
                             <div class="d-flex align-items-start justify-content-between gap-2">
                                 <p class="mb-1 small fw-semibold {{ $isUnread ? '' : 'text-muted' }}">
-                                    {{ $payload['judul_kegiatan'] ?? 'Notifikasi' }}
+                                    {{ $notificationTitle }}
                                 </p>
                                 @if ($isUnread)
                                     <span class="rounded-circle flex-shrink-0 mt-1"
@@ -73,7 +85,7 @@
                                 @endif
                             </div>
                             <p class="mb-1 text-muted2 text-small" style="line-height:1.5;">
-                                {{ $payload['message'] ?? 'Detail belum tersedia.' }}
+                                {{ $notificationMessage }}
                             </p>
                             <p class="mb-0 text-muted2 m-meta">
                                 {{ $notif->created_at?->diffForHumans() }}
