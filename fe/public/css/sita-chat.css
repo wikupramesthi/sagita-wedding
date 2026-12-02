@@ -189,7 +189,11 @@
 .sita-chat-panel.hidden,
 .sita-chat-choices.hidden,
 .sita-chat-lead.hidden,
-.sita-chat-composer.hidden {
+.sita-chat-shortlist.hidden,
+.sita-chat-date.hidden,
+.sita-chat-composer.hidden,
+.sita-chat-badge.hidden,
+.sita-chat-nudge.hidden {
 	display: none;
 }
 
@@ -269,6 +273,28 @@
 .sita-chat-reset:hover {
 	border-color: var(--sita-pink);
 	background: #fff4f6;
+}
+
+.sita-chat-shortlist-toggle {
+	flex: 0 0 auto;
+	border: 1px solid var(--sita-pink-border);
+	border-radius: 999px;
+	background: var(--sita-pink-soft);
+	padding: 6px 10px;
+	color: var(--sita-pink-hover);
+	cursor: pointer;
+	font: inherit;
+	font-size: 11px;
+	font-weight: 700;
+}
+
+.sita-chat-shortlist-toggle:hover {
+	background: #fce0e7;
+}
+
+.sita-chat-shortlist-toggle:focus-visible {
+	outline: 3px solid var(--color-gold-light, #d9bf92);
+	outline-offset: 2px;
 }
 
 .sita-chat-close {
@@ -465,12 +491,12 @@
 }
 
 .sita-chat-clarify button:focus-visible,
-.sita-chat-feedback button:focus-visible {
+.sita-chat-message__actions button:focus-visible {
 	outline: 3px solid var(--color-gold-light, #d9bf92);
 	outline-offset: 2px;
 }
 
-.sita-chat-feedback {
+.sita-chat-message__actions {
 	display: flex;
 	width: 100%;
 	gap: 6px;
@@ -479,27 +505,29 @@
 	padding-top: 8px;
 }
 
-.sita-chat-feedback button {
+.sita-chat-message__actions button {
 	min-width: 30px;
 	min-height: 28px;
+	padding: 4px 6px;
 	border: 1px solid transparent;
 	border-radius: 8px;
 	background: transparent;
 	cursor: pointer;
-	font-size: 14px;
-	line-height: 1;
+	font-size: 12px;
+	line-height: 1.2;
+	white-space: nowrap;
 }
 
-.sita-chat-feedback button:hover {
+.sita-chat-message__actions button:hover {
 	background: #edf3ef;
 }
 
-.sita-chat-feedback button[aria-pressed="true"] {
+.sita-chat-message__actions button[aria-pressed="true"] {
 	border-color: var(--sita-pink);
 	background: #fff4f6;
 }
 
-.sita-chat-feedback button:disabled {
+.sita-chat-message__actions button:disabled {
 	cursor: default;
 	opacity: 0.72;
 }
@@ -750,6 +778,143 @@
 	opacity: 0.6;
 }
 
+.sita-chat-shortlist {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0 16px 8px;
+	padding: 10px 12px;
+	border: 1px solid var(--sita-pink-border);
+	border-radius: 14px;
+	background: #fff;
+	box-shadow: 0 8px 20px rgba(44, 64, 53, 0.08);
+}
+
+.sita-chat-shortlist header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.sita-chat-shortlist header strong {
+	color: var(--color-sage-900, #2c4035);
+	font-size: 12px;
+}
+
+.sita-chat-shortlist header button {
+	display: inline-flex;
+	width: 24px;
+	height: 24px;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: #71847b;
+	cursor: pointer;
+}
+
+.sita-chat-shortlist header button:hover {
+	background: var(--sita-pink-soft);
+	color: var(--sita-pink-hover);
+}
+
+.sita-chat-shortlist header svg {
+	width: 14px;
+	height: 14px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+
+.sita-chat-shortlist ul {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.sita-chat-shortlist li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 12px;
+}
+
+.sita-chat-shortlist li a {
+	color: var(--color-sage-900, #2c4035);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.sita-chat-shortlist li a:hover {
+	text-decoration: underline;
+}
+
+.sita-chat-shortlist li button {
+	flex: 0 0 auto;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	padding: 4px 8px;
+	color: var(--sita-pink-hover);
+	cursor: pointer;
+	font: inherit;
+	font-size: 11px;
+	font-weight: 650;
+}
+
+.sita-chat-shortlist li button:hover {
+	background: var(--sita-pink-soft);
+}
+
+.sita-chat-shortlist__empty {
+	margin: 0;
+	color: #71847b;
+	font-size: 12px;
+}
+
+.sita-chat-shortlist__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.sita-chat-shortlist__actions button {
+	border: 0;
+	border-radius: 999px;
+	background: var(--sita-pink);
+	padding: 7px 11px;
+	color: #fff;
+	cursor: pointer;
+	font: inherit;
+	font-size: 11px;
+	font-weight: 650;
+}
+
+.sita-chat-shortlist__actions button:hover {
+	background: var(--sita-pink-hover);
+}
+
+.sita-chat-shortlist__actions button:disabled {
+	background: #e9e2d8;
+	color: #8d8377;
+	cursor: not-allowed;
+}
+
+.sita-chat-shortlist__actions button:focus-visible,
+.sita-chat-shortlist li button:focus-visible,
+.sita-chat-shortlist header button:focus-visible {
+	outline: 3px solid var(--color-gold-light, #d9bf92);
+	outline-offset: 2px;
+}
+
 .sita-chat-lead {
 	display: flex;
 	flex-direction: column;
@@ -830,6 +995,160 @@
 .sita-chat-lead button:focus-visible {
 	outline: 3px solid var(--color-gold-light, #d9bf92);
 	outline-offset: 3px;
+}
+
+.sita-chat-date {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 8px;
+	margin: 0 16px 8px;
+	padding: 10px 12px;
+	border: 1px solid var(--sita-pink-border);
+	border-radius: 14px;
+	background: var(--sita-pink-soft);
+}
+
+.sita-chat-date label {
+	flex: 0 0 100%;
+	color: var(--color-sage-800, #3d5344);
+	font-size: 11px;
+	font-weight: 650;
+}
+
+.sita-chat-date input {
+	flex: 1 1 140px;
+	min-width: 0;
+	border: 1px solid var(--color-sand-300, #ded5c9);
+	border-radius: 10px;
+	background: #fff;
+	padding: 8px 10px;
+	color: var(--color-sage-900, #2c4035);
+	font: inherit;
+	font-size: 12px;
+}
+
+.sita-chat-date input:focus-visible {
+	outline: 3px solid var(--color-gold-light, #d9bf92);
+	outline-offset: 2px;
+}
+
+.sita-chat-date button {
+	flex: 0 0 auto;
+	min-height: 36px;
+	padding: 0 14px;
+	border: 0;
+	border-radius: 999px;
+	background: var(--sita-pink);
+	color: #fff;
+	cursor: pointer;
+	font: inherit;
+	font-size: 12px;
+	font-weight: 650;
+}
+
+.sita-chat-date button:hover {
+	background: var(--sita-pink-hover);
+}
+
+.sita-chat-date button:focus-visible {
+	outline: 3px solid var(--color-gold-light, #d9bf92);
+	outline-offset: 3px;
+}
+
+.sita-chat-badge {
+	position: absolute;
+	top: -4px;
+	right: -4px;
+	display: inline-flex;
+	min-width: 20px;
+	height: 20px;
+	align-items: center;
+	justify-content: center;
+	padding: 0 5px;
+	border: 2px solid #fff;
+	border-radius: 999px;
+	background: #ffd166;
+	color: #3b2a00;
+	font-size: 11px;
+	font-weight: 800;
+	line-height: 1;
+	box-shadow: 0 4px 10px rgba(44, 64, 53, 0.28);
+}
+
+.sita-chat-nudge {
+	position: absolute;
+	right: 0;
+	bottom: calc(100% + 12px);
+	width: min(260px, calc(100vw - 48px));
+	padding: 12px 14px;
+	border: 1px solid var(--sita-pink-border);
+	border-radius: 16px;
+	background: #fff;
+	box-shadow: 0 14px 34px rgba(44, 64, 53, 0.2);
+	cursor: pointer;
+}
+
+.sita-chat-nudge::after {
+	content: "";
+	position: absolute;
+	right: 24px;
+	bottom: -7px;
+	width: 12px;
+	height: 12px;
+	border-right: 1px solid var(--sita-pink-border);
+	border-bottom: 1px solid var(--sita-pink-border);
+	background: #fff;
+	transform: rotate(45deg);
+}
+
+.sita-chat-nudge p {
+	margin: 0 18px 8px 0;
+	color: var(--color-sage-900, #2c4035);
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.sita-chat-nudge__cta {
+	color: var(--sita-pink-hover);
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.sita-chat-nudge__close {
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	display: inline-flex;
+	width: 24px;
+	height: 24px;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: #71847b;
+	cursor: pointer;
+}
+
+.sita-chat-nudge__close svg {
+	width: 14px;
+	height: 14px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+
+.sita-chat-nudge__close:hover {
+	background: var(--sita-pink-soft);
+	color: var(--sita-pink-hover);
+}
+
+.sita-chat-nudge__close:focus-visible {
+	outline: 3px solid var(--color-gold-light, #d9bf92);
+	outline-offset: 2px;
 }
 
 .sita-chat-note {
@@ -1031,6 +1350,9 @@
 	.sita-chat-onboarding button,
 	.sita-chat-retry,
 	.sita-chat-reset,
+	.sita-chat-shortlist-toggle,
+	.sita-chat-shortlist button,
+	.sita-chat-nudge,
 	.sita-robot,
 	.sita-robot-signal,
 	.sita-robot-eye,

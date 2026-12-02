@@ -130,6 +130,8 @@ interface GoldenQuery {
 	unanswered?: boolean;
 	clarify?: boolean;
 	sourceHref?: string;
+	topic?: string;
+	locale?: "id" | "en";
 }
 
 const goldenQueries: GoldenQuery[] = [
@@ -267,6 +269,21 @@ const goldenQueries: GoldenQuery[] = [
 	{ message: "photographer for the wedding", minConfidence: 0.9, cards: 1 },
 	{ message: "packages and pricing", minConfidence: 0.9, cards: 3 },
 	{
+		message: "rekomendasi gedung pernikahan",
+		minConfidence: 0.7,
+		topic: "venues",
+	},
+	{
+		message: "pilihan tempat untuk akad nikah",
+		minConfidence: 0.7,
+		topic: "venues",
+	},
+	{
+		message: "jasa dekorasi dan fotografer",
+		minConfidence: 0.7,
+		topic: "vendors",
+	},
+	{
 		message: "Berapa jumlah jerapah di bulan?",
 		minConfidence: 0.1,
 		contains: "belum memahami",
@@ -277,6 +294,42 @@ const goldenQueries: GoldenQuery[] = [
 		minConfidence: 0.1,
 		contains: "belum memahami",
 		unanswered: true,
+	},
+	{
+		message: "where can I see the venue options",
+		locale: "en",
+		minConfidence: 0.7,
+		topic: "venues",
+	},
+	{
+		message: "do you have catering vendors",
+		locale: "en",
+		minConfidence: 0.9,
+		cards: 1,
+	},
+	{
+		message: "how do I book a wedding package",
+		locale: "en",
+		minConfidence: 0.8,
+		contains: "consultation",
+	},
+	{
+		message: "venue in Sentul",
+		locale: "en",
+		minConfidence: 0.9,
+		cards: 1,
+	},
+	{
+		message: "makeup artist",
+		locale: "en",
+		minConfidence: 0.9,
+		cards: 1,
+	},
+	{
+		message: "is 2027-06-15 available",
+		locale: "en",
+		minConfidence: 0.9,
+		contains: "15",
 	},
 ];
 
@@ -297,7 +350,10 @@ describe("Sita golden queries", () => {
 	});
 
 	it.each(goldenQueries)("$message", async (query) => {
-		const result = await answerSitaQuestion(query.message, "id");
+		const result = await answerSitaQuestion(
+			query.message,
+			query.locale ?? "id",
+		);
 
 		expect(result.confidence ?? 0).toBeGreaterThanOrEqual(query.minConfidence);
 		if (query.contains) {
@@ -316,6 +372,9 @@ describe("Sita golden queries", () => {
 		}
 		if (query.clarify) {
 			expect(result.clarify?.options.length).toBeGreaterThan(0);
+		}
+		if (query.topic) {
+			expect(result.topic).toBe(query.topic);
 		}
 	});
 });

@@ -21,7 +21,11 @@ import {
 	smallTalkKind,
 	type TopicAnalysis,
 } from "./sitaNlu.js";
-import { SEMANTIC_MATCH_THRESHOLD, semanticScore } from "./sitaSemantic.js";
+import {
+	SEMANTIC_MATCH_THRESHOLD,
+	semanticScore,
+	semanticScores,
+} from "./sitaSemantic.js";
 
 export interface SitaCard {
 	title: string;
@@ -112,6 +116,72 @@ type Locale = "id" | "en";
 type AliasLookup = ReadonlyMap<string, string>;
 
 const FAQ_WEAK_SCORE = 2;
+const SEMANTIC_TOPIC_MARGIN = 0.08;
+
+/**
+ * Contoh kalimat per topik untuk fallback semantik saat tidak ada kata kunci
+ * topik yang cocok. Dipakai hanya bila skor melewati SEMANTIC_MATCH_THRESHOLD,
+ * sehingga jawaban tetap dibatasi ke data Sagita (tanpa LLM/pihak ketiga).
+ */
+const SEMANTIC_TOPIC_EXEMPLARS: Record<SitaChatTopic, readonly string[]> = {
+	packages: [
+		"harga paket pernikahan",
+		"berapa biaya paket wedding",
+		"berapa dana pernikahan yang perlu disiapkan",
+		"pilihan paket akad dan resepsi",
+		"katalog paket yang tersedia",
+	],
+	venues: [
+		"rekomendasi gedung pernikahan",
+		"tempat acara resepsi pernikahan",
+		"lokasi venue yang tersedia",
+		"pilihan tempat untuk akad nikah",
+	],
+	vendors: [
+		"vendor catering pernikahan",
+		"jasa dekorasi dan fotografer",
+		"rekomendasi vendor makeup pengantin",
+		"penyedia layanan vendor acara",
+	],
+};
+
+function semanticTopicFallback(
+	message: string,
+	aliases?: Parameters<typeof semanticScores>[2],
+): { topic: SitaChatTopic; score: number } | undefined {
+	const candidates = (
+		Object.entries(SEMANTIC_TOPIC_EXEMPLARS) as [
+			SitaChatTopic,
+			readonly string[],
+		][]
+	).flatMap(([topic, examples]) => examples.map((text) => ({ topic, text })));
+	if (!candidates.length) return undefined;
+	const scores = semanticScores(
+		message,
+		candidates.map((candidate) => candidate.text),
+		aliases,
+	);
+	let bestIndex = -1;
+	let bestScore = 0;
+	let secondScore = 0;
+	scores.forEach((score, index) => {
+		if (score > bestScore) {
+			secondScore = bestScore;
+			bestScore = score;
+			bestIndex = index;
+		} else if (score > secondScore) {
+			secondScore = score;
+		}
+	});
+	if (
+		bestIndex < 0 ||
+		bestScore < SEMANTIC_MATCH_THRESHOLD ||
+		bestScore - secondScore < SEMANTIC_TOPIC_MARGIN
+	) {
+		return undefined;
+	}
+	return { topic: candidates[bestIndex].topic, score: bestScore };
+}
 
 interface PackageOption {
 	quota?: unknown;
@@ -823,20 +893,44 @@ function packageComparisonSummary(
 	ranked: { record: PackageRecord; score: number; price: number | null }[],
 	locale: Locale,
 ): string {
-	const priced = ranked.filter((item) => item.price !== null);
-	const lowest = priced.sort(
-		(a, b) =>
-			(a.price ?? Number.MAX_SAFE_INTEGER) -
-			(b.price ?? Number.MAX_SAFE_INTEGER),
-	)[0];
-	const capacities = ranked.filter(
-		(item) => item.record.guestCapacityValue !== null,
+	const numberFormat = new Intl.NumberFormat(
+		locale === "id" ? "id-ID" : "en-US",
 	);
-	const largest = capacities.sort(
-		(a, b) =>
-			(b.record.guestCapacityValue ?? 0) - (a.record.guestCapacityValue ?? 0),
-	)[0];
-	return [
+	const priced = [...ranked]
+		.filter((item) => item.price !== null)
+		.sort(
+			(a, b) =>
+				(a.price ?? Number.MAX_SAFE_INTEGER) -
+				(b.price ?? Number.MAX_SAFE_INTEGER),
+		);
+	const lowest = priced[0];
+	const capacities = [...ranked]
+		.filter((item) => item.record.guestCapacityValue !== null)
+		.sort(
+			(a, b) =>
+				(b.record.guestCapacityValue ?? 0) - (a.record.guestCapacityValue ?? 0),
+		);
+	const largest = capacities[0];
+
+	const perPackage = ranked.map(({ record, price }) => {
+		const parts = [
+			record.name,
+			price !== null
+				? `${locale === "id" ? "mulai" : "from"} ${formatPrice(price, locale)}`
+				: "",
+			record.guestCapacityValue !== null
+				? `${numberFormat.format(record.guestCapacityValue)} ${locale === "id" ? "tamu" : "guests"}`
+				: "",
+			record.promos.length
+				? `${locale === "id" ? "promo" : "promos"}: ${record.promos.length}`
+				: "",
+		].filter(Boolean);
+		return `- ${parts.join(" · ")}`;
+	});
+
+	const lines = [
+		locale === "id" ? "Perbandingan paket:" : "Package comparison:",
+		...perPackage,
 		lowest
 			? locale === "id"
 				? `Harga mulai terendah yang tercatat: ${lowest.record.name} (${formatPrice(lowest.price ?? 0, locale)})`
@@ -844,12 +938,11 @@ function packageComparisonSummary(
 			: "",
 		largest
 			? locale === "id"
-				? `Kapasitas terbesar yang tercatat: ${largest.record.name} (${new Intl.NumberFormat("id-ID").format(largest.record.guestCapacityValue ?? 0)} tamu)`
-				: `Largest recorded capacity: ${largest.record.name} (${new Intl.NumberFormat("en-US").format(largest.record.guestCapacityValue ?? 0)} guests)`
+				? `Kapasitas terbesar yang tercatat: ${largest.record.name} (${numberFormat.format(largest.record.guestCapacityValue ?? 0)} tamu)`
+				: `Largest recorded capacity: ${largest.record.name} (${numberFormat.format(largest.record.guestCapacityValue ?? 0)} guests)`
 			: "",
-	]
-		.filter(Boolean)
-		.join(". ");
+	].filter(Boolean);
+	return lines.join("\n");
 }
 
 function fallback(locale: Locale): SitaAnswer {
@@ -1761,7 +1854,25 @@ export async function answerSitaQuestion(
 ): Promise<SitaAnswer> {
 	const knowledge = await getSitaKnowledge(locale);
 	const aliases = buildAliasLookup(knowledge.aliases);
-	const analysis = detectTopics(message, knowledge.topics);
+	let analysis = detectTopics(message, knowledge.topics);
+	let semanticScore: number | undefined;
+	if (analysis.topics.length === 0) {
+		const semanticTopic = semanticTopicFallback(message, knowledge.aliases);
+		if (semanticTopic) {
+			semanticScore = semanticTopic.score;
+			analysis = {
+				topics: [
+					{
+						topic: semanticTopic.topic,
+						score: semanticTopic.score,
+						firstIndex: 0,
+						firstStrongIndex: 0,
+					},
+				],
+				primary: semanticTopic.topic,
+			};
+		}
+	}
 	const messageDate = parseEventDate(message);
 	const mentionsDate = /\b(tanggal\w*|tgl|date)\b/i.test(message);
 	const asksAvailability = AVAILABILITY_INTENT.test(message);
@@ -1888,7 +1999,12 @@ export async function answerSitaQuestion(
 		? "vendors"
 		: (analysis.primary ?? null);
 	const topic = explicitTopic ?? context?.topic;
-	const routeConfidence = explicitTopic ? 0.9 : topic ? 0.85 : 0.5;
+	const semanticRouteConfidence =
+		semanticScore !== undefined
+			? Math.min(0.9, 0.6 + semanticScore * 0.4)
+			: undefined;
+	const routeConfidence =
+		semanticRouteConfidence ?? (explicitTopic ? 0.9 : topic ? 0.85 : 0.5);
 	const routedAnalysis: TopicAnalysis = forcedVendor
 		? { ...analysis, secondary: undefined }
 		: analysis;
@@ -1910,5 +2026,20 @@ export async function answerSitaQuestion(
 	} else {
 		answer = (await answerFaq(message, locale, aliases)) ?? fallback(locale);
 	}
-	return finalizeAnswer(answer, routeConfidence, routedAnalysis, locale);
+	const finalized = finalizeAnswer(
+		answer,
+		routeConfidence,
+		routedAnalysis,
+		locale,
+	);
+	if (
+		semanticRouteConfidence === undefined ||
+		finalized.confidence === undefined
+	) {
+		return finalized;
+	}
+	return {
+		...finalized,
+		confidence: Math.min(finalized.confidence, semanticRouteConfidence),
+	};
 }

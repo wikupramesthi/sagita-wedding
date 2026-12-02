@@ -42,6 +42,37 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
 						source: { ...result.source, updatedAt: contentUpdatedAt },
 					}
 				: result;
+		const wantsStream = (request.headers.get("accept") ?? "").includes(
+			"application/x-ndjson",
+		);
+		if (wantsStream) {
+			const encoder = new TextEncoder();
+			const chunks = answer.answer.match(/\S+\s*/g) ?? [answer.answer];
+			const stream = new ReadableStream<Uint8Array>({
+				start(controller) {
+					for (const chunk of chunks) {
+						controller.enqueue(
+							encoder.encode(
+								`${JSON.stringify({ type: "delta", text: chunk })}\n`,
+							),
+						);
+					}
+					controller.enqueue(
+						encoder.encode(
+							`${JSON.stringify({ type: "done", success: true, ...answer })}\n`,
+						),
+					);
+					controller.close();
+				},
+			});
+			const streamHeaders = new Headers(headers);
+			streamHeaders.set("Content-Type", "application/x-ndjson; charset=utf-8");
+			streamHeaders.set("Cache-Control", "no-store");
+			return new Response(stream, {
+				status: 200,
+				headers: streamHeaders,
+			});
+		}
 		return json({ success: true, ...answer }, 200, headers);
 	} catch (e) {
 		const err = toApiError(e);

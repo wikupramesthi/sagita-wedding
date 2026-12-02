@@ -127,9 +127,7 @@ export function formatEventDate(value: string, locale: "id" | "en"): string {
 	}).format(new Date(`${iso}T00:00:00Z`));
 }
 
-export function isPastEventDate(value: string): boolean {
-	const iso = parseEventDate(value);
-	if (!iso) return false;
+export function todayEventDate(): string {
 	const parts = new Map(
 		new Intl.DateTimeFormat("en-CA", {
 			timeZone: "Asia/Jakarta",
@@ -146,5 +144,11 @@ export function isPastEventDate(value: string): boolean {
 	if (!year || !month || !day) {
 		throw new Error("Unable to determine the current date in Asia/Jakarta");
 	}
-	return iso < `${year}-${month}-${day}`;
+	return `${year}-${month}-${day}`;
+}
+
+export function isPastEventDate(value: string): boolean {
+	const iso = parseEventDate(value);
+	if (!iso) return false;
+	return iso < todayEventDate();
 }

@@ -2,118 +2,48 @@ import { detectTopics, type TopicAliases } from "../../services/sitaNlu.js";
 import { topicAliasesFromPayload } from "../../services/sitaTopicAliases.js";
 import {
 	formatEventDate,
+	formatEventDateInput,
 	isPastEventDate,
 	parseEventDate,
 } from "../../utils/eventDate.js";
+import { normalizeIndonesianPhone } from "../../utils/phone.js";
 import { sanitizeSitaQuerySample } from "../../utils/sitaQuery.js";
 import { hashSitaQuestion } from "../telemetry.js";
+import {
+	hideDatePickerElement,
+	showDatePickerElement,
+} from "./sitaChatDatePicker.js";
+import {
+	appendChatHistory,
+	CHAT_HISTORY_KEY,
+	clearChatHistory,
+	readChatHistory,
+} from "./sitaChatHistory.js";
+import {
+	isShortlistHref,
+	MAX_SHORTLIST_ITEMS,
+	persistSavedPackages,
+	readSavedPackages,
+	sameSavedPackage,
+	savedPackageKind,
+} from "./sitaChatShortlist.js";
+import {
+	type ChatCard,
+	type ChatClarify,
+	type ChatResult,
+	type ChatSource,
+	type ChatSuggestion,
+	type ChatTopic,
+	isChatCard,
+	isChatClarify,
+	isChatSource,
+	isChatSuggestion,
+	isChatTopic,
+	type SavedPackage,
+	type StoredChatMessage,
+} from "./sitaChatTypes.js";
 
 (() => {
-	interface ChatCard {
-		title: string;
-		description: string;
-		image?: string;
-		actions?: {
-			label: string;
-			href: string;
-		}[];
-	}
-
-	function isChatCardAction(
-		value: unknown,
-	): value is NonNullable<ChatCard["actions"]>[number] {
-		if (!value || typeof value !== "object" || Array.isArray(value)) {
-			return false;
-		}
-		const action = value as Record<string, unknown>;
-		return typeof action.label === "string" && typeof action.href === "string";
-	}
-
-	function isChatCard(value: unknown): value is ChatCard {
-		if (!value || typeof value !== "object" || Array.isArray(value)) {
-			return false;
-		}
-		const card = value as Record<string, unknown>;
-		return (
-			typeof card.title === "string" &&
-			typeof card.description === "string" &&
-			(card.image === undefined || typeof card.image === "string") &&
-			(card.actions === undefined ||
-				(Array.isArray(card.actions) && card.actions.every(isChatCardAction)))
-		);
-	}
-
-	interface ChatSuggestion {
-		label: string;
-		action?: "contact";
-		topic?: ChatTopic;
-	}
-
-	interface ChatClarify {
-		question: string;
-		options: string[];
-	}
-
-	interface ChatSource {
-		label: string;
-		href: string;
-		updatedAt?: string;
-	}
-
-	interface ChatResult {
-		success: boolean;
-		answer: string;
-		cards: ChatCard[];
-		offerContact: boolean;
-		unanswered?: boolean;
-		confidence?: number;
-		suggestions?: ChatSuggestion[];
-		clarify?: ChatClarify;
-		source?: ChatSource;
-		topic?: ChatTopic;
-	}
-
-	function isChatTopic(value: unknown): value is ChatTopic {
-		return value === "packages" || value === "venues" || value === "vendors";
-	}
-
-	function isChatClarify(value: unknown): value is ChatClarify {
-		if (!value || typeof value !== "object" || Array.isArray(value)) {
-			return false;
-		}
-		const clarify = value as Record<string, unknown>;
-		return (
-			typeof clarify.question === "string" &&
-			Array.isArray(clarify.options) &&
-			clarify.options.length > 0 &&
-			clarify.options.length <= 6 &&
-			clarify.options.every(
-				(option) => typeof option === "string" && option.length <= 120,
-			)
-		);
-	}
-
-	function isChatSource(value: unknown): value is ChatSource {
-		if (!isChatCardAction(value)) return false;
-		const updatedAt = (value as Record<string, unknown>).updatedAt;
-		return (
-			updatedAt === undefined ||
-			(typeof updatedAt === "string" && Number.isFinite(Date.parse(updatedAt)))
-		);
-	}
-
-	function isChatSuggestion(value: unknown): value is ChatSuggestion {
-		if (!value || typeof value !== "object" || Array.isArray(value)) {
-			return false;
-		}
-		const suggestion = value as Record<string, unknown>;
-		return (
-			typeof suggestion.label === "string" &&
-			(suggestion.action === undefined || suggestion.action === "contact") &&
-			(suggestion.topic === undefined || isChatTopic(suggestion.topic))
-		);
-	}
-
 	const widget = document.getElementById("sitaChatWidget");
 	const toggle = document.getElementById("sitaChatToggle");
 	const panel = document.getElementById("sitaChatPanel");
@@ -125,6 +55,25 @@ import { hashSitaQuestion } from "../telemetry.js";
 	const composer = document.getElementById("sitaChatComposer");
 	const input = document.getElementById("sitaChatInput");
 	const messages = document.getElementById("sitaChatMessages");
+	const dateForm = document.getElementById("sitaChatDatePicker");
+	const dateInput = document.getElementById("sitaChatDateInput");
+	const badge = document.getElementById("sitaChatBadge");
+	const nudge = document.getElementById("sitaChatNudge");
+	const shortlistPanel = document.getElementById("sitaChatShortlist");
+	const shortlistToggle = document.getElementById("sitaChatShortlistToggle");
+	const shortlistToggleLabel = document.getElementById(
+		"sitaChatShortlistToggleLabel",
+	);
+	const shortlistList = document.getElementById("sitaChatShortlistList");
+	const shortlistCompareButton = document.getElementById(
+		"sitaChatShortlistCompare",
+	);
+	const shortlistContactButton = document.getElementById(
+		"sitaChatShortlistContact",
+	);
+	const shortlistClearButton = document.getElementById(
+		"sitaChatShortlistClear",
+	);
 
 	if (!(widget instanceof HTMLElement)) return;
 	if (!(toggle instanceof HTMLButtonElement)) return;
@@ -152,7 +101,6 @@ import { hashSitaQuestion } from "../telemetry.js";
 	);
 
 	const locale = chatWidget.dataset.locale === "en" ? "en" : "id";
-	type ChatTopic = "packages" | "venues" | "vendors";
 	type GuideStep = "date" | "city" | "budget" | "guests";
 	interface ChatCriteria {
 		budgetLimit?: number;
@@ -172,21 +120,38 @@ import { hashSitaQuestion } from "../telemetry.js";
 				"Pesan sudah disiapkan. Kirim melalui WhatsApp untuk menghubungi tim Sagita; waktu balasan dapat berbeda.",
 			handoffUnsaved:
 				"Pesan sudah disiapkan, tetapi belum tersimpan otomatis di sistem. Silakan kirim melalui WhatsApp agar tim Sagita menerimanya.",
-			savePackage: "Simpan pilihan",
-			removePackage: "Hapus dari pilihan",
+			savePackage: "Simpan paket",
+			removePackage: "Hapus paket",
+			saveVenue: "Simpan venue",
+			removeVenue: "Hapus venue",
+			saveVendor: "Simpan vendor",
+			removeVendor: "Hapus vendor",
+			saveItem: "Simpan pilihan",
+			removeItem: "Hapus pilihan",
 			shareShortlist: (count: number) => `Bagikan shortlist (${count})`,
 			shortlistContact: "Bagikan shortlist ke admin",
-			shortlistPrompt: "Saya ingin konsultasi tentang paket pilihan:",
-			shortlistSaved: "Paket disimpan di shortlist perangkat ini.",
-			shortlistRemoved: "Paket dihapus dari shortlist.",
+			shortlistPrompt: "Saya ingin konsultasi tentang pilihan berikut:",
+			shortlistSaved: "Pilihan disimpan di shortlist perangkat ini.",
+			shortlistRemoved: "Pilihan dihapus dari shortlist.",
+			shortlistCleared: "Shortlist dikosongkan.",
+			shortlistTitle: "Shortlist kamu",
+			shortlistToggle: (count: number) => `Shortlist (${count})`,
+			shortlistEmpty: "Belum ada pilihan yang disimpan.",
+			shortlistRemove: "Hapus",
+			shortlistCompare: "Bandingkan",
+			shortlistClear: "Kosongkan",
 			shortlistUnavailable:
 				"Shortlist tidak dapat disimpan di perangkat ini. Coba lagi atau hubungi admin.",
 			invalidContact:
 				"Periksa nama, nomor WhatsApp, dan persetujuan kamu terlebih dahulu.",
+			invalidPhone:
+				"Nomor WhatsApp tidak valid. Gunakan format 08xx-xxxx-xxxx.",
 			invalidLink:
 				"Link WhatsApp belum tersedia. Silakan gunakan tombol WhatsApp di halaman.",
 			empty: "Tulis pertanyaan terlebih dahulu.",
 			loading: "Sedang mencari informasi di data Sagita…",
+			nudgePackage: (title: string) =>
+				`Butuh bantuan soal ${title}? Aku bisa cek detail atau bantu bandingkan.`,
 			unavailable:
 				"Data Sagita sedang tidak dapat diakses. Coba lagi sebentar atau hubungi admin melalui WhatsApp.",
 			rateLimited:
@@ -205,6 +170,18 @@ import { hashSitaQuestion } from "../telemetry.js";
 			lowConfidence:
 				"Informasi ini belum cukup terverifikasi. Hubungi admin untuk memastikan.",
 			confirmWithAdmin: "Konfirmasi ke admin",
+			copyAnswer: "Salin jawaban",
+			copied: "Jawaban disalin.",
+			shareAnswer: "Bagikan ke WhatsApp",
+			followUpPackages1: "Harga paket terendah",
+			followUpPackages2: "Paket untuk 200 tamu",
+			followUpVenues1: "Venue apa yang tersedia",
+			followUpVenues2: "Jauh dari lokasi Anda?",
+			followUpVendors1: "Vendor dekorasi apa",
+			followUpVendors2: "Fotografer mana yang tersedia",
+			followUpServices1: "Layanan WO bisa?",
+			followUpServices2: "Cara booking?",
+			followUpBooking1: "Kapan tanggal acaranya?",
 			guideCity: "Di kota mana acaranya?",
 			guideBudget: "Berapa perkiraan anggaran maksimalmu? Contoh: 100 juta.",
 			guideGuests: "Berapa perkiraan jumlah tamu? Contoh: 150 tamu.",
@@ -212,6 +189,9 @@ import { hashSitaQuestion } from "../telemetry.js";
 				"Siap, ini ringkasan kebutuhanmu. Aku carikan pilihan yang paling relevan.",
 			guideInvalid:
 				"Belum terbaca, ya. Coba jawab dengan contoh format yang aku berikan.",
+			pickDate: "Pilih tanggal acara",
+			checkDate: "Cek ketersediaan",
+			invalidDate: "Pilih tanggal yang valid dan belum lewat.",
 		},
 		en: {
 			you: "You",
@@ -224,20 +204,37 @@ import { hashSitaQuestion } from "../telemetry.js";
 			handoffUnsaved:
 				"Your message is ready, but it could not be saved automatically. Please send it through WhatsApp so the Sagita team receives it.",
 			savePackage: "Save package",
-			removePackage: "Remove from shortlist",
+			removePackage: "Remove package",
+			saveVenue: "Save venue",
+			removeVenue: "Remove venue",
+			saveVendor: "Save vendor",
+			removeVendor: "Remove vendor",
+			saveItem: "Save selection",
+			removeItem: "Remove selection",
 			shareShortlist: (count: number) => `Share shortlist (${count})`,
 			shortlistContact: "Share shortlist with the team",
-			shortlistPrompt: "I'd like to discuss these selected packages:",
-			shortlistSaved: "Package saved to this device's shortlist.",
-			shortlistRemoved: "Package removed from the shortlist.",
+			shortlistPrompt: "I'd like to discuss these selections:",
+			shortlistSaved: "Selection saved to this device's shortlist.",
+			shortlistRemoved: "Selection removed from the shortlist.",
+			shortlistCleared: "Shortlist cleared.",
+			shortlistTitle: "Your shortlist",
+			shortlistToggle: (count: number) => `Shortlist (${count})`,
+			shortlistEmpty: "No selections saved yet.",
+			shortlistRemove: "Remove",
+			shortlistCompare: "Compare",
+			shortlistClear: "Clear",
 			shortlistUnavailable:
 				"Shortlist could not be saved on this device. Try again or contact the team.",
 			invalidContact:
 				"Check your name, WhatsApp number, and consent before continuing.",
+			invalidPhone:
+				"That WhatsApp number looks invalid. Use the 08xx-xxxx-xxxx format.",
 			invalidLink:
 				"The WhatsApp link is unavailable. Please use the WhatsApp button on the page.",
 			empty: "Please enter a question first.",
 			loading: "Searching Sagita data…",
+			nudgePackage: (title: string) =>
+				`Need help with ${title}? I can check the details or help you compare.`,
 			unavailable:
 				"Sagita data is temporarily unavailable. Try again or contact the team on WhatsApp.",
 			rateLimited: "Too many questions in one minute. I'll take a short break.",
@@ -255,6 +252,18 @@ import { hashSitaQuestion } from "../telemetry.js";
 			lowConfidence:
 				"This information could not be verified confidently. Contact the team to confirm.",
 			confirmWithAdmin: "Confirm with the team",
+			copyAnswer: "Copy answer",
+			copied: "Answer copied.",
+			shareAnswer: "Share via WhatsApp",
+			followUpPackages1: "Lowest package price",
+			followUpPackages2: "Package for 200 guests",
+			followUpVenues1: "Which venues are available",
+			followUpVenues2: "How far is your location from them?",
+			followUpVendors1: "Which decor vendors are available",
+			followUpVendors2: "Which photographer is available",
+			followUpServices1: "Can I get a wedding organizer?",
+			followUpServices2: "How do I book?",
+			followUpBooking1: "When is your event?",
 			guideCity: "Which city will the event be in?",
 			guideBudget:
 				"What is your approximate maximum budget? For example: 100 million.",
@@ -262,6 +271,9 @@ import { hashSitaQuestion } from "../telemetry.js";
 			guideDone:
 				"Great, here's your requirements summary. I'll find the most relevant options.",
 			guideInvalid: "I couldn't read that. Please use the example format.",
+			pickDate: "Choose an event date",
+			checkDate: "Check availability",
+			invalidDate: "Choose a valid future date.",
 		},
 	}[locale];
 
@@ -274,53 +286,16 @@ import { hashSitaQuestion } from "../telemetry.js";
 	let isSending = false;
 	let rateLimitedUntil = 0;
 	const minimumTypingDuration = 1200;
-	const historyKey = "sita-chat-history-v1";
-	const shortlistKey = "sita-package-shortlist-v1";
-	const maxHistoryMessages = 20;
+	const nudgeKey = "sita-nudge-v1";
 	let turnCounter = 0;
-	interface SavedPackage {
-		title: string;
-		href: string;
-	}
-
-	function isShortlistHref(value: string): boolean {
-		return /^\/packages\/[a-z0-9][a-z0-9-]*$/i.test(value);
-	}
-
-	function readSavedPackages(): SavedPackage[] {
-		try {
-			const raw = localStorage.getItem(shortlistKey);
-			if (!raw) return [];
-			const parsed: unknown = JSON.parse(raw);
-			if (!Array.isArray(parsed)) return [];
-			return parsed.flatMap((item) => {
-				if (!item || typeof item !== "object" || Array.isArray(item)) {
-					return [];
-				}
-				const record = item as Record<string, unknown>;
-				return typeof record.title === "string" &&
-					record.title.trim() &&
-					typeof record.href === "string" &&
-					isShortlistHref(record.href)
-					? [{ title: record.title.trim().slice(0, 120), href: record.href }]
-					: [];
-			});
-		} catch (error) {
-			console.error("Could not read Sita package shortlist", error);
-			return [];
-		}
-	}
-
+	let unreadCount = 0;
 	let savedPackages = readSavedPackages();
 
-	function persistSavedPackages(): boolean {
-		try {
-			localStorage.setItem(shortlistKey, JSON.stringify(savedPackages));
-			return true;
-		} catch (error) {
-			console.error("Could not save Sita package shortlist", error);
-			return false;
-		}
+	const readHistory = readChatHistory;
+	const appendHistory = appendChatHistory;
+
+	function persistShortlist(): boolean {
+		return persistSavedPackages(savedPackages);
 	}
 
 	function renderShortlistShareButton(): void {
@@ -339,7 +314,143 @@ import { hashSitaQuestion } from "../telemetry.js";
 		if (!current) chatChoices.append(button);
 	}
 
-	renderShortlistShareButton();
+	function shortlistLabels(href: string): {
+		save: string;
+		remove: string;
+	} {
+		const kind = savedPackageKind(href);
+		if (kind === "venue") {
+			return { save: copy.saveVenue, remove: copy.removeVenue };
+		}
+		if (kind === "vendor") {
+			return { save: copy.saveVendor, remove: copy.removeVendor };
+		}
+		if (kind === "package") {
+			return { save: copy.savePackage, remove: copy.removePackage };
+		}
+		return { save: copy.saveItem, remove: copy.removeItem };
+	}
+
+	function setShortlistOpen(open: boolean): void {
+		shortlistPanel?.classList.toggle("hidden", !open);
+		shortlistToggle?.setAttribute("aria-expanded", String(open));
+		if (open) renderShortlist();
+	}
+
+	function shortlistTopic(): ChatTopic {
+		const firstHref = savedPackages[0]?.href ?? "";
+		if (firstHref.startsWith("/venues")) return "venues";
+		if (firstHref.startsWith("/vendors")) return "vendors";
+		return "packages";
+	}
+
+	function shareShortlistToAdmin(): void {
+		if (!savedPackages.length) return;
+		selectedQuestion = `${copy.shortlistPrompt} ${savedPackages
+			.map((saved) => `${saved.title} (${window.location.origin}${saved.href})`)
+			.join("; ")}`;
+		activeTopic = shortlistTopic();
+		setShortlistOpen(false);
+		showContactForm(copy.shortlistContact);
+	}
+
+	function compareShortlist(): void {
+		if (savedPackages.length < 2) return;
+		const topic = shortlistTopic();
+		const names = savedPackages.map((item) => item.title).join(" vs ");
+		const prompt =
+			topic === "venues"
+				? locale === "id"
+					? `Bandingkan venue ${names}`
+					: `Compare venues ${names}`
+				: topic === "vendors"
+					? locale === "id"
+						? `Bandingkan vendor ${names}`
+						: `Compare vendors ${names}`
+					: locale === "id"
+						? `Bandingkan paket ${names}`
+						: `Compare packages ${names}`;
+		setShortlistOpen(false);
+		void askSita(prompt, topic);
+	}
+
+	function addFollowUpSuggestions(suggestions: ChatSuggestion[]): void {
+		const topic = activeTopic;
+		if (!topic) return;
+		const followUps: ChatSuggestion[] =
+			topic === "packages"
+				? [{ label: copy.followUpPackages1 }, { label: copy.followUpPackages2 }]
+				: topic === "venues"
+					? [{ label: copy.followUpVenues1 }, { label: copy.followUpVenues2 }]
+					: topic === "vendors"
+						? [
+								{ label: copy.followUpVendors1 },
+								{ label: copy.followUpVendors2 },
+							]
+						: topic === "services"
+							? [
+									{ label: copy.followUpServices1 },
+									{ label: copy.followUpServices2 },
+								]
+							: topic === "booking"
+								? [{ label: copy.followUpBooking1 }]
+								: [];
+		for (const s of followUps) {
+			if (
+				!suggestions.some(
+					(x) => x.label.trim().toLowerCase() === s.label.trim().toLowerCase(),
+				)
+			) {
+				suggestions.push(s);
+			}
+		}
+	}
+
+	function renderShortlist(): void {
+		renderShortlistShareButton();
+		shortlistToggle?.classList.toggle("hidden", !savedPackages.length);
+		if (shortlistToggleLabel) {
+			shortlistToggleLabel.textContent = copy.shortlistToggle(
+				savedPackages.length,
+			);
+		}
+		if (!savedPackages.length) {
+			shortlistPanel?.classList.add("hidden");
+		}
+		if (shortlistCompareButton instanceof HTMLButtonElement) {
+			shortlistCompareButton.disabled = savedPackages.length < 2;
+		}
+		if (shortlistContactButton instanceof HTMLButtonElement) {
+			shortlistContactButton.disabled = savedPackages.length < 1;
+		}
+		if (shortlistClearButton instanceof HTMLButtonElement) {
+			shortlistClearButton.disabled = savedPackages.length < 1;
+		}
+		if (!(shortlistList instanceof HTMLElement)) return;
+		shortlistList.replaceChildren();
+		if (!savedPackages.length) {
+			const empty = document.createElement("li");
+			empty.className = "sita-chat-shortlist__empty";
+			empty.textContent = copy.shortlistEmpty;
+			shortlistList.append(empty);
+			return;
+		}
+		for (const item of savedPackages) {
+			const row = document.createElement("li");
+			const link = document.createElement("a");
+			link.href = item.href;
+			link.textContent = item.title;
+			const remove = document.createElement("button");
+			remove.type = "button";
+			remove.dataset.sitaShortlistRemove = item.href;
+			remove.dataset.sitaShortlistTitle = item.title;
+			remove.textContent = copy.shortlistRemove;
+			row.append(link, remove);
+			shortlistList.append(row);
+		}
+	}
+
+	renderShortlist();
 
 	function createTurnId(): string {
 		turnCounter += 1;
@@ -350,49 +461,6 @@ import { hashSitaQuestion } from "../telemetry.js";
 			return crypto.randomUUID();
 		}
 		return `turn-${Date.now()}-${turnCounter}`;
-	}
-
-	interface StoredChatMessage {
-		sender: "you" | "sita";
-		text: string;
-	}
-
-	function readHistory(): StoredChatMessage[] {
-		try {
-			const raw = sessionStorage.getItem(historyKey);
-			if (!raw) return [];
-			const parsed: unknown = JSON.parse(raw);
-			if (!Array.isArray(parsed)) return [];
-			return parsed.flatMap((item) => {
-				if (!item || typeof item !== "object" || Array.isArray(item)) {
-					return [];
-				}
-				const record = item as Record<string, unknown>;
-				if (
-					(record.sender !== "you" && record.sender !== "sita") ||
-					typeof record.text !== "string" ||
-					!record.text.trim()
-				) {
-					return [];
-				}
-				return [{ sender: record.sender, text: record.text.slice(0, 5000) }];
-			});
-		} catch {
-			return [];
-		}
-	}
-
-	function appendHistory(message: StoredChatMessage) {
-		const history = readHistory();
-		history.push(message);
-		try {
-			sessionStorage.setItem(
-				historyKey,
-				JSON.stringify(history.slice(-maxHistoryMessages)),
-			);
-		} catch {
-			return;
-		}
 	}
 
 	let topicAliasesCache: { aliases: TopicAliases; expiresAt: number } | null =
@@ -630,6 +698,7 @@ import { hashSitaQuestion } from "../telemetry.js";
 				? "Saya ingin booking paket pernikahan"
 				: "I want to book a wedding package";
 		hideLeadForm();
+		showDatePicker();
 		onboarding?.classList.add("hidden");
 		addMessage(copy.you, selectedQuestion);
 		addMessage(copy.sita, `${copy.guideStart}\n${copy.guideDate}`);
@@ -697,6 +766,7 @@ import { hashSitaQuestion } from "../telemetry.js";
 			}
 			activeCriteria.eventDate = date;
 			guideStep = "city";
+			hideDatePicker();
 		} else if (guideStep === "city") {
 			const cityInput = /^(?:di|kota|in|at)\s+/i.test(value)
 				? value
@@ -763,6 +833,42 @@ import { hashSitaQuestion } from "../telemetry.js";
 		}
 	}
 
+	function prefersReducedMotion(): boolean {
+		try {
+			return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		} catch {
+			return false;
+		}
+	}
+
+	/**
+	 * Menampilkan jawaban secara bertahap (efek streaming) tanpa mengubah
+	 * kontrak API. Bila requestAnimationFrame tidak tersedia (mis. jsdom),
+	 * teks langsung ditampilkan utuh.
+	 */
+	function streamText(node: HTMLElement, text: string): void {
+		const raf =
+			typeof window.requestAnimationFrame === "function"
+				? window.requestAnimationFrame.bind(window)
+				: null;
+		if (!raf || prefersReducedMotion() || text.length < 40) {
+			node.textContent = text;
+			return;
+		}
+		const duration = Math.min(900, Math.max(320, text.length * 6));
+		const start = Date.now();
+		node.textContent = "";
+		const step = () => {
+			const progress = Math.min(1, (Date.now() - start) / duration);
+			const count = Math.max(1, Math.floor(text.length * progress));
+			node.textContent = text.slice(0, count);
+			chatMessages.scrollTop = chatMessages.scrollHeight;
+			if (progress < 1) raf(step);
+			else node.textContent = text;
+		};
+		raf(step);
+	}
+
 	function addMessage(
 		sender: string,
 		text: string,
@@ -773,6 +879,7 @@ import { hashSitaQuestion } from "../telemetry.js";
 		clarify?: ChatClarify,
 		persist = true,
 		source?: ChatSource,
+		stream = false,
 	): HTMLElement {
 		const bubble = document.createElement("article");
 		bubble.className = "sita-chat-message";
@@ -806,6 +913,8 @@ import { hashSitaQuestion } from "../telemetry.js";
 				dot.setAttribute("aria-hidden", "true");
 				content.append(dot);
 			}
+		} else if (stream && sender === copy.sita) {
+			streamText(content, text);
 		} else {
 			content.textContent = text;
 		}
@@ -909,43 +1018,41 @@ import { hashSitaQuestion } from "../telemetry.js";
 					if (actions.childElementCount) cardContent.append(actions);
 				}
 
-				const packageHref = card.actions?.find((action) =>
+				const shortlistHref = card.actions?.find((action) =>
 					isShortlistHref(action.href),
 				)?.href;
-				if (packageHref) {
-					const isSaved = savedPackages.some(
-						(saved) => saved.href === packageHref,
+				if (shortlistHref) {
+					const candidate: SavedPackage = {
+						title: card.title.trim().slice(0, 120),
+						href: shortlistHref,
+					};
+					const isSaved = savedPackages.some((saved) =>
+						sameSavedPackage(saved, candidate),
 					);
+					const labels = shortlistLabels(shortlistHref);
 					const saveButton = document.createElement("button");
 					saveButton.type = "button";
 					saveButton.className = "sita-chat-card__save";
-					saveButton.dataset.sitaShortlistSave = packageHref;
+					saveButton.dataset.sitaShortlistSave = shortlistHref;
 					saveButton.setAttribute("aria-pressed", String(isSaved));
-					saveButton.textContent = isSaved
-						? copy.removePackage
-						: copy.savePackage;
+					saveButton.textContent = isSaved ? labels.remove : labels.save;
 					saveButton.addEventListener("click", () => {
 						const previous = savedPackages;
-						const existing = previous.some(
-							(saved) => saved.href === packageHref,
+						const existing = previous.some((saved) =>
+							sameSavedPackage(saved, candidate),
 						);
 						savedPackages = existing
-							? previous.filter((saved) => saved.href !== packageHref)
-							: [
-									...previous,
-									{ title: card.title.trim().slice(0, 120), href: packageHref },
-								].slice(-10);
-						if (!persistSavedPackages()) {
+							? previous.filter((saved) => !sameSavedPackage(saved, candidate))
+							: [...previous, candidate].slice(-MAX_SHORTLIST_ITEMS);
+						if (!persistShortlist()) {
 							savedPackages = previous;
 							addMessage(copy.sita, copy.shortlistUnavailable);
 							return;
 						}
 						const nowSaved = !existing;
 						saveButton.setAttribute("aria-pressed", String(nowSaved));
-						saveButton.textContent = nowSaved
-							? copy.removePackage
-							: copy.savePackage;
-						renderShortlistShareButton();
+						saveButton.textContent = nowSaved ? labels.remove : labels.save;
+						renderShortlist();
 						addMessage(
 							copy.sita,
 							nowSaved ? copy.shortlistSaved : copy.shortlistRemoved,
@@ -999,12 +1106,12 @@ import { hashSitaQuestion } from "../telemetry.js";
 		}
 
 		if (!loading && sender === copy.sita) {
-			const feedback = document.createElement("div");
-			feedback.className = "sita-chat-feedback";
-			feedback.setAttribute("role", "group");
-			feedback.setAttribute(
+			const actions = document.createElement("div");
+			actions.className = "sita-chat-message__actions";
+			actions.setAttribute("role", "group");
+			actions.setAttribute(
 				"aria-label",
-				locale === "id" ? "Penilaian jawaban" : "Answer feedback",
+				locale === "id" ? "Aksi jawaban" : "Answer actions",
 			);
 			const helpful = document.createElement("button");
 			helpful.type = "button";
@@ -1024,15 +1131,33 @@ import { hashSitaQuestion } from "../telemetry.js";
 				locale === "id" ? "Jawaban tidak membantu" : "Unhelpful answer",
 			);
 			unhelpful.textContent = "👎";
-			feedback.append(helpful, unhelpful);
-			bubble.append(feedback);
+			const copyButton = document.createElement("button");
+			copyButton.type = "button";
+			copyButton.dataset.sitaCopy = "true";
+			copyButton.setAttribute("aria-label", copy.copyAnswer);
+			copyButton.textContent = copy.copyAnswer;
+			const shareButton = document.createElement("button");
+			shareButton.type = "button";
+			shareButton.dataset.sitaShare = "true";
+			shareButton.setAttribute("aria-label", copy.shareAnswer);
+			shareButton.textContent = copy.shareAnswer;
+			actions.append(helpful, unhelpful, copyButton, shareButton);
+			bubble.append(actions);
 		}
 
 		if (!loading && persist) {
-			appendHistory({
+			const record: StoredChatMessage = {
 				sender: sender === copy.you ? "you" : "sita",
 				text,
-			});
+			};
+			if (sender === copy.sita) {
+				if (cards.length) record.cards = cards.slice(0, 6);
+				if (suggestions.length) record.suggestions = suggestions.slice(0, 6);
+				if (clarify) record.clarify = clarify;
+				if (source) record.source = source;
+				if (activeTopic) record.topic = activeTopic;
+			}
+			appendHistory(record);
 		}
 
 		chatMessages.append(bubble);
@@ -1058,11 +1183,30 @@ import { hashSitaQuestion } from "../telemetry.js";
 		return bubble;
 	}
 
+	function clearUnread(): void {
+		unreadCount = 0;
+		if (badge) {
+			badge.textContent = "";
+			badge.classList.add("hidden");
+		}
+		nudge?.classList.add("hidden");
+	}
+
+	function setUnread(increment = 1): void {
+		if (!chatPanel.classList.contains("hidden")) return;
+		unreadCount = Math.max(1, unreadCount + increment);
+		if (badge) {
+			badge.textContent = String(unreadCount);
+			badge.classList.remove("hidden");
+		}
+	}
+
 	function setOpen(open: boolean) {
 		chatPanel.classList.toggle("hidden", !open);
 		chatWidget.classList.toggle("sita-chat--open", open);
 		chatToggle.setAttribute("aria-expanded", String(open));
 		if (open) {
+			clearUnread();
 			returnFocus =
 				document.activeElement instanceof HTMLElement
 					? document.activeElement
@@ -1079,6 +1223,14 @@ import { hashSitaQuestion } from "../telemetry.js";
 		chatPanel.classList.remove("sita-chat-panel--lead-open");
 	}
 
+	function showDatePicker(): void {
+		showDatePickerElement(dateForm, dateInput);
+	}
+
+	function hideDatePicker(): void {
+		hideDatePickerElement(dateForm);
+	}
+
 	function resetSession() {
 		for (const key of Object.keys(activeCriteria)) {
 			delete activeCriteria[key as keyof ChatCriteria];
@@ -1086,12 +1238,13 @@ import { hashSitaQuestion } from "../telemetry.js";
 		activeTopic = undefined;
 		guideStep = null;
 		selectedQuestion = "";
+		clearChatHistory();
 		try {
-			sessionStorage.removeItem(historyKey);
 			sessionStorage.removeItem("sita-consultation-prefill");
 		} catch {
-			return;
+			/* ignore unavailable storage */
 		}
+		hideDatePicker();
 		for (const child of [...chatMessages.children]) {
 			if (!(child instanceof HTMLElement)) continue;
 			if (
@@ -1110,6 +1263,7 @@ import { hashSitaQuestion } from "../telemetry.js";
 
 	function showContactForm(label: string) {
 		guideStep = null;
+		hideDatePicker();
 		addMessage(copy.you, label);
 		if (!selectedQuestion) selectedQuestion = label;
 		addMessage(copy.sita, copy.contact);
@@ -1124,7 +1278,10 @@ import { hashSitaQuestion } from "../telemetry.js";
 		echoQuestion = true,
 	) {
 		if (isSending) return;
-		if (echoQuestion) guideStep = null;
+		if (echoQuestion) {
+			guideStep = null;
+			hideDatePicker();
+		}
 		isSending = true;
 		const requestStartedAt = Date.now();
 		const hintedTopic: ChatTopic | undefined =
@@ -1174,7 +1331,10 @@ import { hashSitaQuestion } from "../telemetry.js";
 		try {
 			const response = await fetch("/api/sita/chat", {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers: {
+					"Content-Type": "application/json",
+					Accept: "application/x-ndjson, application/json",
+				},
 				body: JSON.stringify({
 					message: question,
 					locale,
@@ -1190,7 +1350,63 @@ import { hashSitaQuestion } from "../telemetry.js";
 						: {}),
 				}),
 			});
-			const result: unknown = await response.json();
+			const contentType = response.headers.get("content-type") ?? "";
+			let streamedResponse = false;
+			let result: unknown;
+			if (contentType.includes("application/x-ndjson") && response.body) {
+				const reader = response.body.getReader();
+				const decoder = new TextDecoder();
+				let buffer = "";
+				let streamBubble: HTMLElement | null = null;
+				let donePayload: unknown = undefined;
+				while (true) {
+					const { value, done } = await reader.read();
+					if (done) break;
+					buffer += decoder.decode(value, { stream: true });
+					const lines = buffer.split("\n");
+					buffer = lines.pop() ?? "";
+					for (const line of lines) {
+						if (!line.trim()) continue;
+						let parsedEvent: unknown;
+						try {
+							parsedEvent = JSON.parse(line);
+						} catch {
+							continue;
+						}
+						if (!parsedEvent || typeof parsedEvent !== "object") continue;
+						const record = parsedEvent as Record<string, unknown>;
+						if (record.type === "delta" && typeof record.text === "string") {
+							if (!streamBubble) {
+								loadingMessage.remove();
+								streamBubble = addMessage(
+									copy.sita,
+									"",
+									[],
+									undefined,
+									[],
+									false,
+									undefined,
+									false,
+								);
+							}
+							const textEl = streamBubble.querySelector<HTMLElement>(
+								".sita-chat-message__text",
+							);
+							if (textEl) {
+								textEl.textContent = `${textEl.textContent ?? ""}${record.text}`;
+							}
+						} else if (record.type === "done") {
+							donePayload = record;
+							streamedResponse = true;
+						}
+					}
+				}
+				streamBubble?.remove();
+				loadingMessage.remove();
+				result = donePayload;
+			} else {
+				result = await response.json();
+			}
 			if (response.status === 429) {
 				const retryHeader =
 					response.headers.get("Retry-After") ??
@@ -1301,6 +1517,8 @@ import { hashSitaQuestion } from "../telemetry.js";
 					action: "contact",
 				});
 			}
+			if (data.topic) activeTopic = data.topic;
+			addFollowUpSuggestions(suggestions);
 			const answerBubble = addMessage(
 				copy.sita,
 				lowConfidence && !data.unanswered
@@ -1313,7 +1531,14 @@ import { hashSitaQuestion } from "../telemetry.js";
 				data.clarify,
 				true,
 				data.source,
+				!streamedResponse,
 			);
+			if (data.clarify?.options.some((option) => parseEventDate(option))) {
+				showDatePicker();
+			}
+			if (chatPanel.classList.contains("hidden")) {
+				setUnread();
+			}
 			window.dispatchEvent(
 				new CustomEvent("sita:answer", {
 					detail: {
@@ -1375,6 +1600,53 @@ import { hashSitaQuestion } from "../telemetry.js";
 		void askSita(exampleQuestion);
 	});
 
+	shortlistToggle?.addEventListener("click", () => {
+		const isHidden = shortlistPanel?.classList.contains("hidden") ?? true;
+		setShortlistOpen(isHidden);
+	});
+
+	shortlistPanel?.addEventListener("click", (event) => {
+		const target = event.target;
+		if (!(target instanceof Element)) return;
+		if (target.closest("[data-sita-shortlist-close]")) {
+			setShortlistOpen(false);
+			return;
+		}
+		if (target.closest("[data-sita-shortlist-compare]")) {
+			compareShortlist();
+			return;
+		}
+		if (target.closest("[data-sita-shortlist-contact]")) {
+			shareShortlistToAdmin();
+			return;
+		}
+		if (target.closest("[data-sita-shortlist-clear]")) {
+			savedPackages = [];
+			if (!persistShortlist()) {
+				addMessage(copy.sita, copy.shortlistUnavailable);
+				return;
+			}
+			renderShortlist();
+			addMessage(copy.sita, copy.shortlistCleared);
+			return;
+		}
+		const remove = target.closest<HTMLButtonElement>(
+			"[data-sita-shortlist-remove]",
+		);
+		if (!remove) return;
+		const href = remove.dataset.sitaShortlistRemove ?? "";
+		const title = remove.dataset.sitaShortlistTitle ?? "";
+		const previous = savedPackages;
+		savedPackages = previous.filter(
+			(item) => !(item.href === href && item.title === title),
+		);
+		if (!persistShortlist()) {
+			savedPackages = previous;
+			return;
+		}
+		renderShortlist();
+	});
+
 	chatChoices.addEventListener("click", (event) => {
 		const target = event.target;
 		if (!(target instanceof Element)) return;
@@ -1382,14 +1654,7 @@ import { hashSitaQuestion } from "../telemetry.js";
 			"[data-sita-share-shortlist]",
 		);
 		if (shareButton) {
-			if (!savedPackages.length) return;
-			selectedQuestion = `${copy.shortlistPrompt} ${savedPackages
-				.map(
-					(saved) => `${saved.title} (${window.location.origin}${saved.href})`,
-				)
-				.join("; ")}`;
-			activeTopic = "packages";
-			showContactForm(copy.shortlistContact);
+			shareShortlistToAdmin();
 			return;
 		}
 		const choice = target.closest<HTMLButtonElement>("[data-sita-topic]");
@@ -1406,7 +1671,7 @@ import { hashSitaQuestion } from "../telemetry.js";
 		void askSita(label, choice.dataset.sitaTopic);
 	});
 
-	chatMessages.addEventListener("click", (event) => {
+	chatMessages.addEventListener("click", async (event) => {
 		const target = event.target;
 		if (!(target instanceof Element)) return;
 		const retryButton = target.closest<HTMLButtonElement>("[data-sita-retry]");
@@ -1443,6 +1708,41 @@ import { hashSitaQuestion } from "../telemetry.js";
 					},
 				}),
 			);
+			return;
+		}
+		const copyButton = target.closest<HTMLButtonElement>("[data-sita-copy]");
+		if (copyButton) {
+			const bubble = copyButton.closest<HTMLElement>(".sita-chat-message");
+			const textEl = bubble?.querySelector<HTMLElement>(
+				".sita-chat-message__text",
+			);
+			const text = textEl?.textContent ?? "";
+			if (text) {
+				try {
+					await navigator.clipboard.writeText(text);
+					copyButton.textContent = copy.copied;
+					copyButton.disabled = true;
+					setTimeout(() => {
+						copyButton.textContent = copy.copyAnswer;
+						copyButton.disabled = false;
+					}, 1500);
+				} catch {
+					/* clipboard unavailable */
+				}
+			}
+			return;
+		}
+		const shareButton = target.closest<HTMLButtonElement>("[data-sita-share]");
+		if (shareButton) {
+			const bubble = shareButton.closest<HTMLElement>(".sita-chat-message");
+			const textEl = bubble?.querySelector<HTMLElement>(
+				".sita-chat-message__text",
+			);
+			const text = textEl?.textContent ?? "";
+			if (text) {
+				const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+				window.open(url, "_blank", "noopener,noreferrer");
+			}
 			return;
 		}
 		const clarifyButton = target.closest<HTMLButtonElement>(
@@ -1491,6 +1791,30 @@ import { hashSitaQuestion } from "../telemetry.js";
 		void askSita(question);
 	});
 
+	if (
+		dateForm instanceof HTMLFormElement &&
+		dateInput instanceof HTMLInputElement
+	) {
+		dateForm.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const value = dateInput.value.trim();
+			const iso = parseEventDate(value);
+			if (!iso || isPastEventDate(iso)) {
+				addMessage(copy.sita, copy.invalidDate);
+				return;
+			}
+			hideDatePicker();
+			if (guideStep === "date") {
+				addMessage(copy.you, formatEventDateInput(iso));
+				handleGuideAnswer(iso);
+				return;
+			}
+			void askSita(
+				locale === "id" ? `Tersedia tanggal ${iso}?` : `Is ${iso} available?`,
+			);
+		});
+	}
+
 	async function submitSitaLead(
 		name: string,
 		phone: string,
@@ -1523,13 +1847,17 @@ import { hashSitaQuestion } from "../telemetry.js";
 		event.preventDefault();
 		const formData = new FormData(chatLeadForm);
 		const name = String(formData.get("name") || "").trim();
-		const phone = String(formData.get("phone") || "").trim();
+		const phone = normalizeIndonesianPhone(String(formData.get("phone") || ""));
 		const consent = formData.get("consent") === "on";
 		const website = String(formData.get("website") || "").trim();
 		const whatsappLink = chatWidget.dataset.whatsappLink;
 
-		if (!name || !phone || !consent) {
+		if (!name || !consent) {
 			addMessage(copy.sita, copy.invalidContact);
+			return;
+		}
+		if (!phone) {
+			addMessage(copy.sita, copy.invalidPhone);
 			return;
 		}
 		if (!whatsappLink) {
@@ -1574,16 +1902,119 @@ import { hashSitaQuestion } from "../telemetry.js";
 			chatInput.focus();
 		});
 
-	for (const item of readHistory()) {
-		addMessage(
-			item.sender === "you" ? copy.you : copy.sita,
-			item.text,
-			[],
-			undefined,
-			[],
-			false,
-			undefined,
-			false,
-		);
+	function renderHistoryFromStorage(): void {
+		for (const child of [...chatMessages.children]) {
+			if (!(child instanceof HTMLElement)) continue;
+			if (
+				child.classList.contains("sita-chat-message--user") ||
+				child.classList.contains("sita-chat-message--assistant") ||
+				child.classList.contains("sita-chat-suggestions")
+			) {
+				child.remove();
+			}
+		}
+		for (const item of readHistory()) {
+			if (item.topic) activeTopic = item.topic;
+			addMessage(
+				item.sender === "you" ? copy.you : copy.sita,
+				item.text,
+				item.cards ?? [],
+				undefined,
+				item.suggestions ?? [],
+				false,
+				item.clarify,
+				false,
+				item.source,
+			);
+		}
 	}
+
+	renderHistoryFromStorage();
+
+	window.addEventListener("storage", (event) => {
+		if (event.key !== CHAT_HISTORY_KEY) return;
+		renderHistoryFromStorage();
+		if (chatPanel.classList.contains("hidden")) setUnread();
+	});
+
+	function nudgeDismissedRecently(): boolean {
+		try {
+			const dismissed = Number(localStorage.getItem(nudgeKey) || 0);
+			return Date.now() - dismissed < 7 * 24 * 60 * 60 * 1000;
+		} catch {
+			return false;
+		}
+	}
+
+	function dismissNudge(): void {
+		nudge?.classList.add("hidden");
+		try {
+			localStorage.setItem(nudgeKey, String(Date.now()));
+		} catch {
+			/* ignore */
+		}
+	}
+
+	let nudgeShown = false;
+
+	function maybeShowNudge(): void {
+		if (!nudge || nudgeShown) return;
+		if (!chatPanel.classList.contains("hidden")) return;
+		if (nudgeDismissedRecently()) return;
+		const heading = document.querySelector("h1");
+		const path = window.location.pathname;
+		const nudgeText = nudge.querySelector<HTMLElement>(
+			"[data-sita-nudge-text]",
+		);
+		if (nudgeText && heading) {
+			const title = heading.textContent?.trim().slice(0, 80);
+			if (
+				title &&
+				(path.startsWith("/packages/") ||
+					path.startsWith("/venues/") ||
+					path.startsWith("/vendors/"))
+			) {
+				nudgeText.textContent = copy.nudgePackage(title);
+			}
+		}
+		nudgeShown = true;
+		nudge.classList.remove("hidden");
+	}
+
+	nudge?.addEventListener("click", (event) => {
+		const target = event.target;
+		if (
+			target instanceof Element &&
+			target.closest("[data-sita-nudge-close]")
+		) {
+			event.stopPropagation();
+			dismissNudge();
+			return;
+		}
+		nudge.classList.add("hidden");
+		setOpen(true);
+	});
+
+	window.setTimeout(maybeShowNudge, 15000);
+
+	document.addEventListener("mouseout", (event) => {
+		if (event.relatedTarget) return;
+		if (event.clientY > 0) return;
+		maybeShowNudge();
+	});
+
+	let scrollNudgeQueued = false;
+	window.addEventListener(
+		"scroll",
+		() => {
+			if (scrollNudgeQueued) return;
+			const scrollable =
+				document.documentElement.scrollHeight - window.innerHeight;
+			if (scrollable <= 0) return;
+			if (window.scrollY / scrollable < 0.6) return;
+			scrollNudgeQueued = true;
+			window.setTimeout(maybeShowNudge, 2000);
+		},
+		{ passive: true },
+	);
 })();

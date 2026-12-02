@@ -14,8 +14,8 @@ const L = {
 	resetLabel: en ? "Reset chat and criteria" : "Reset chat dan kriteria",
 	close: en ? "Close chat" : "Tutup chat",
 	greeting: en
-		? "Hi! I’m Sita, Sagita Wedding’s virtual assistant. Ask me about packages, venues, services, vendors, or booking."
-		: "Halo Kak! Aku Sita, asisten virtual Sagita Wedding. Tanya seputar paket, venue, layanan, vendor, atau cara booking, ya.",
+		? "Hi! I’m Sita, your Sagita Wedding virtual assistant. Ask me about packages, venues, vendors, or booking."
+		: "Halo! Aku Sita, asisten virtual Sagita Wedding. Tanya seputar paket, venue, vendor, atau cara booking, ya.",
 	examples: en ? "Example questions" : "Contoh pertanyaan",
 	tryAsking: en ? "Try asking:" : "Coba tanya:",
 	example1q: en
@@ -51,6 +51,25 @@ const L = {
 	privacy: en ? "Privacy Policy" : "Kebijakan Privasi",
 	open: en ? "Open chat with Sita" : "Buka chat dengan Sita",
 	ask: en ? "Ask Us" : "Halo, Sita",
+	dateTitle: en ? "Check event date" : "Cek tanggal acara",
+	dateLabel: en ? "Event date" : "Tanggal acara",
+	dateCheck: en ? "Check availability" : "Cek ketersediaan",
+	unread: en ? "New reply from Sita" : "Balasan baru dari Sita",
+	nudge: en
+		? "Still planning your wedding? I can help check dates and packages."
+		: "Masih merencanakan pernikahan? Aku bisa bantu cek tanggal dan paket.",
+	nudgeOpen: en ? "Chat with Sita" : "Chat Sita",
+	nudgeClose: en ? "Dismiss reminder" : "Tutup pengingat",
+	shortlistToggle: en ? "Shortlist" : "Shortlist",
+	shortlistTitle: en ? "Your shortlist" : "Shortlist kamu",
+	shortlistEmpty: en
+		? "No selections saved yet."
+		: "Belum ada pilihan yang disimpan.",
+	shortlistCompare: en ? "Compare" : "Bandingkan",
+	shortlistContact: en ? "Share with the team" : "Kirim ke admin",
+	shortlistClear: en ? "Clear" : "Kosongkan",
+	shortlistClose: en ? "Close shortlist" : "Tutup shortlist",
+	shortlistToggleLabel: en ? "Open shortlist" : "Buka shortlist",
 };
 const chatToggleLabel = toggleLabel ?? L.ask;
 ---
@@ -87,6 +106,16 @@ const chatToggleLabel = toggleLabel ?? L.ask;
 					{L.status}
 				</p>
 			</div>
+			<button
+				id="sitaChatShortlistToggle"
+				class="sita-chat-shortlist-toggle hidden"
+				type="button"
+				aria-label={L.shortlistToggleLabel}
+				aria-expanded="false"
+				aria-controls="sitaChatShortlist"
+			>
+				<span id="sitaChatShortlistToggleLabel">{L.shortlistToggle}</span>
+			</button>
 			<button
 				id="sitaChatReset"
 				class="sita-chat-reset"
@@ -136,6 +165,32 @@ const chatToggleLabel = toggleLabel ?? L.ask;
 			<button type="button" data-sita-topic="booking">{L.booking}</button>
 			<button type="button" data-sita-topic="contact">{L.contact}</button>
 		</div>
+		<section
+			id="sitaChatShortlist"
+			class="sita-chat-shortlist hidden"
+			aria-label={L.shortlistTitle}
+		>
+			<header>
+				<strong>{L.shortlistTitle}</strong>
+				<button type="button" data-sita-shortlist-close aria-label={L.shortlistClose}>
+					<svg viewBox="0 0 24 24" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
+						><path d="m18 6-12 12M6 6l12 12"></path></svg
+					>
+				</button>
+			</header>
+			<ul id="sitaChatShortlistList"></ul>
+			<div class="sita-chat-shortlist__actions">
+				<button id="sitaChatShortlistCompare" type="button" data-sita-shortlist-compare disabled>
+					{L.shortlistCompare}
+				</button>
+				<button id="sitaChatShortlistContact" type="button" data-sita-shortlist-contact disabled>
+					{L.shortlistContact}
+				</button>
+				<button id="sitaChatShortlistClear" type="button" data-sita-shortlist-clear disabled>
+					{L.shortlistClear}
+				</button>
+			</div>
+		</section>
 		<form id="sitaChatLead" class="sita-chat-lead hidden">
 			<strong>{L.leadTitle}</strong>
 			<label for="sitaChatName">{L.name}</label>
@@ -159,6 +214,11 @@ const chatToggleLabel = toggleLabel ?? L.ask;
 			<button type="submit">{L.continue}</button>
 			<button class="sita-chat-skip" type="button" data-sita-skip>{L.skip}</button>
 		</form>
+		<form id="sitaChatDatePicker" class="sita-chat-date hidden" aria-label={L.dateTitle}>
+			<label for="sitaChatDateInput">{L.dateLabel}</label>
+			<input id="sitaChatDateInput" name="date" type="date" required />
+			<button type="submit">{L.dateCheck}</button>
+		</form>
 		<form id="sitaChatComposer" class="sita-chat-composer">
 			<label class="sr-only" for="sitaChatInput">{L.write}</label>
 			<input
@@ -176,6 +236,16 @@ const chatToggleLabel = toggleLabel ?? L.ask;
 			<a href="/pages/kebijakan-privasi">{L.privacy}</a>
 		</p>
 	</section>
+
+	<div id="sitaChatNudge" class="sita-chat-nudge hidden" role="status">
+		<button class="sita-chat-nudge__close" type="button" data-sita-nudge-close aria-label={L.nudgeClose}>
+			<svg viewBox="0 0 24 24" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
+				><path d="m18 6-12 12M6 6l12 12"></path></svg
+			>
+		</button>
+		<p data-sita-nudge-text>{L.nudge}</p>
+		<span class="sita-chat-nudge__cta">{L.nudgeOpen}</span>
+	</div>
 
 	<button
 		id="sitaChatToggle"
@@ -195,5 +265,6 @@ const chatToggleLabel = toggleLabel ?? L.ask;
 			<path d="M19 32h10"></path>
 		</svg>
 		<span>{chatToggleLabel}</span>
+		<span id="sitaChatBadge" class="sita-chat-badge hidden" aria-label={L.unread}>1</span>
 	</button>
 </div>

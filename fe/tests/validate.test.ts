@@ -302,7 +302,7 @@ describe("validateSitaLead", () => {
 			}),
 		).toEqual({
 			name: "Rina",
-			phone: "+62 812-3456-7890",
+			phone: "081234567890",
 			topic: "packages",
 			criteria: { city: "Jakarta", guestCount: 150 },
 			score: 85,

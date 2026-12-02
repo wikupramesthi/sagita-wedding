@@ -9,6 +9,7 @@ import type {
 	ContactPayload,
 	NewsletterPayload,
 } from "../types/index.js";
+import { normalizeIndonesianPhone } from "./phone.js";
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SLUG_LOOSE_RE = /^[A-Za-z0-9_-]+$/;
@@ -236,11 +237,13 @@ export function validateSitaLead(
 	body: Record<string, unknown> = {},
 ): SitaLeadPayload {
 	const name = cleanText(body.name, { max: 150, label: "Name" });
-	const phone = String(body.phone ?? "")
-		.trim()
-		.slice(0, 30);
+	const phone = normalizeIndonesianPhone(
+		String(body.phone ?? "")
+			.trim()
+			.slice(0, 30),
+	);
 	if (!name) throw bad("Name is required");
-	if (!/^[0-9+\-\s()]{6,30}$/.test(phone)) throw bad("Invalid phone number");
+	if (!phone) throw bad("Invalid phone number");
 	const topic = body.topic;
 	const allowedTopics = ["packages", "venues", "vendors", "services", "other"];
 	if (typeof topic !== "string" || !allowedTopics.includes(topic)) {
