@@ -16,7 +16,7 @@ class SystemSetting extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = [
+protected $fillable = [
         'midtrans_enabled',
         'midtrans_environment',
         'midtrans_client_key',
@@ -39,12 +39,10 @@ class SystemSetting extends Model
         'payment_alert_failed_threshold',
         'payment_alert_success_rate_min',
         'payment_alert_email',
-        'payment_alert_whatsapp',
         'payment_report_enabled',
         'payment_report_frequency',
         'payment_report_time',
         'payment_report_email',
-        'payment_report_whatsapp',
         'payment_alert_last_sent_at',
         'payment_report_last_sent_at',
     ];
