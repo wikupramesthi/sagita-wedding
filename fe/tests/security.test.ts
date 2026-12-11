@@ -50,4 +50,14 @@ describe("sanitizer", () => {
 		expect(html).not.toContain("style=");
 		expect(html).toContain('class="x"');
 	});
+
+	it("mempertahankan struktur tabel artikel", () => {
+		const html = sanitizeRichHtml(
+			"<table><thead><tr><th>Kebutuhan</th><th>Alokasi</th></tr></thead><tbody><tr><td>Katering</td><td>35%</td></tr></tbody></table>",
+		);
+		expect(html).toContain("<table>");
+		expect(html).toContain("<th>Kebutuhan</th>");
+		expect(html).toContain("<td>35%</td>");
+		expect(html).toContain("</table>");
+	});
 });

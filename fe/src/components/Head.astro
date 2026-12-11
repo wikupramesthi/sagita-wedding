@@ -49,14 +49,16 @@ const {
 
 const pageTitleResolved =
 	pageTitle ||
-	site.metaTitle ||
-	`${site.name} — ${site.tagline || "Wedding Planner"}`;
+	(lang === "id" ? site.metaTitle : "") ||
+	`${site.name} — ${t.siteTagline}`;
 const description = String(
 	metaDescription ||
-		seo.description ||
-		site.metaDescription ||
-		site.description ||
-		t.siteDesc,
+		(lang === "en"
+			? t.siteDesc
+			: seo.description ||
+				site.metaDescription ||
+				site.description ||
+				t.siteDesc),
 )
 	.replace(/<[^>]*>/g, " ")
 	.slice(0, 160);
@@ -105,8 +107,8 @@ const jsonLd: Record<string, unknown> = {
 			"@id": `${siteUrl}/#organization`,
 			name: site.name || "Sagita Wedding",
 			url: siteUrl,
-			slogan: site.tagline || "",
-			description: site.description || t.siteDesc,
+			slogan: t.siteTagline,
+			description: t.siteDesc,
 			logo: logoUrl,
 			image: ogImage,
 			...(site.email ? { email: site.email } : {}),

@@ -880,9 +880,26 @@ function noPackageMatch(locale: Locale): SitaAnswer {
 	return {
 		answer:
 			locale === "id"
-				? "Maaf, Kak, belum ada paket di katalog yang sesuai dengan anggaran dan jumlah tamu tersebut. Kakak dapat menyesuaikan kriterianya atau menghubungi admin untuk menanyakan pilihan lainnya."
-				: "I'm sorry, but no package in the catalog matches that budget and guest count. You can adjust your criteria or contact the team to explore other options.",
-		cards: [],
+				? "Maaf, Kak, belum ada paket di katalog yang sesuai dengan anggaran dan jumlah tamu tersebut. Kakak dapat menyesuaikan kriterianya atau mengisi formulir konsultasi agar tim kami membantu mencarikan pilihan lainnya."
+				: "I'm sorry, but no package in the catalog matches that budget and guest count. You can adjust your criteria or fill out our consultation form so our team can help explore other options.",
+		cards: [
+			{
+				title: locale === "id" ? "Konsultasi paket" : "Package consultation",
+				description:
+					locale === "id"
+						? "Ceritakan kebutuhan dan anggaran Kakak kepada tim Sagita."
+						: "Tell the Sagita team about your needs and budget.",
+				actions: [
+					{
+						label:
+							locale === "id"
+								? "Isi formulir konsultasi"
+								: "Fill out the consultation form",
+						href: "/formulir-konsultasi",
+					},
+				],
+			},
+		],
 		offerContact: true,
 		unanswered: true,
 		suggestions: [packageContactSuggestion(locale)],

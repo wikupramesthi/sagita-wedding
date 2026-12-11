@@ -109,7 +109,16 @@ async function buildLocals(
 	const cookieHeader = request.headers.get("cookie") ?? "";
 	const langParam = url.searchParams.get("lang") ?? "";
 	const hasLangParam = isLocale(langParam);
-	const lang = hasLangParam ? langParam : DEFAULT_LOCALE;
+	const cookieLocale = cookieHeader
+		.split(";")
+		.map((part) => part.trim())
+		.find((part) => part.startsWith("locale="))
+		?.slice("locale=".length);
+	const lang = hasLangParam
+		? langParam
+		: isLocale(cookieLocale)
+			? cookieLocale
+			: DEFAULT_LOCALE;
 	const [site, user] = await Promise.all([
 		resolveSite(),
 		resolveUser(cookieHeader || undefined),

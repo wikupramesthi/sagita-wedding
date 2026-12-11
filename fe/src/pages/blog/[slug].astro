@@ -59,7 +59,8 @@ const descriptionText = post
 const title = post ? `${post.title} | Sagita Wedding` : "Article Not Found";
 const articleImage = post?.image || undefined;
 const publishedAt = post?.publishedAt || undefined;
-const author = post ? firstString(post.author) : "";
+const author = post ? firstString(post.author).trim() : "";
+const displayAuthor = author.toLowerCase() === "super-admin" ? "" : author;
 ---
 
 <BaseLayout
@@ -121,10 +122,10 @@ const author = post ? firstString(post.author) : "";
 											<span class="blog-detail-read">{post.read}</span>
 										</>
 									)}
-									{author && (
+									{displayAuthor && (
 										<>
 											<span class="blog-detail-dot" aria-hidden="true">•</span>
-											<span class="blog-detail-author">{author}</span>
+											<span class="blog-detail-author">{displayAuthor}</span>
 										</>
 									)}
 								</div>

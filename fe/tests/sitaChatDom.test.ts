@@ -17,13 +17,16 @@ const html = `
     <button id="sitaChatReset" type="button">Reset</button>
     <button id="sitaChatClose" type="button">Tutup</button>
     <div id="sitaChatMessages"></div>
+    <button id="sitaChatScrollNew" class="hidden" type="button">Pesan baru</button>
     <div id="sitaChatOnboarding">
+      <button type="button" data-sita-guide>Mulai rencana pernikahan</button>
       <button type="button" data-sita-example="Paket pernikahan">Harga paket</button>
     </div>
     <div id="sitaChatChoices">
       <button type="button" data-sita-topic="packages">Paket &amp; harga</button>
       <button type="button" data-sita-topic="booking">Cara booking</button>
       <button type="button" data-sita-topic="contact">Hubungi admin</button>
+      <button type="button" data-sita-new-topic>Topik baru</button>
     </div>
     <form id="sitaChatLead">
       <input name="name" type="text">
@@ -33,8 +36,25 @@ const html = `
       <button type="submit">Lanjut</button>
       <button type="button" data-sita-skip>Lewati</button>
     </form>
+    <button id="sitaChatShortlistToggle" class="hidden" type="button">
+      <span id="sitaChatShortlistToggleLabel">Shortlist</span>
+    </button>
+    <section id="sitaChatShortlist" class="hidden">
+      <button type="button" data-sita-shortlist-close>Tutup</button>
+      <ul id="sitaChatShortlistList"></ul>
+      <button id="sitaChatShortlistCompare" type="button" data-sita-shortlist-compare disabled>Bandingkan</button>
+      <button id="sitaChatShortlistContact" type="button" data-sita-shortlist-contact disabled>Kirim</button>
+      <button id="sitaChatShortlistExport" type="button" data-sita-shortlist-export disabled>Unduh teks</button>
+      <button id="sitaChatShortlistClear" type="button" data-sita-shortlist-clear disabled>Kosongkan</button>
+    </section>
+    <section id="sitaChatShortlistCompareView" class="hidden">
+      <div id="sitaChatCompareTable"></div>
+      <button type="button" data-sita-shortlist-compare-ask>Tanya Sita</button>
+      <button type="button" data-sita-shortlist-compare-close>Tutup</button>
+    </section>
+    <button id="sitaChatGuideSkip" class="hidden" type="button">Lewati langkah ini</button>
     <form id="sitaChatComposer">
-      <input id="sitaChatInput" type="text">
+      <textarea id="sitaChatInput"></textarea>
       <button type="submit">Kirim</button>
     </form>
   </section>
@@ -80,6 +100,7 @@ describe("SITA chat widget", () => {
 			"HTMLElement",
 			"HTMLButtonElement",
 			"HTMLInputElement",
+			"HTMLTextAreaElement",
 			"HTMLFormElement",
 			"Element",
 			"CustomEvent",
@@ -221,6 +242,27 @@ describe("SITA chat widget", () => {
 		expect(toggle.getAttribute("aria-expanded")).toBe("false");
 	});
 
+	it("shows the latest Sita reply from its beginning when reopened", () => {
+		const messages = element("#sitaChatMessages");
+		messages.innerHTML = `
+			<article class="sita-chat-message--assistant"></article>
+			<article class="sita-chat-message--assistant"></article>
+		`;
+		const answers = messages.querySelectorAll<HTMLElement>(
+			".sita-chat-message--assistant",
+		);
+		vi.spyOn(messages, "getBoundingClientRect").mockReturnValue(
+			new dom.window.DOMRect(0, 100, 200, 300),
+		);
+		vi.spyOn(answers[1], "getBoundingClientRect").mockReturnValue(
+			new dom.window.DOMRect(0, 160, 200, 80),
+		);
+
+		element("#sitaChatToggle").click();
+
+		expect(messages.scrollTop).toBe(60);
+	});
+
 	it("accepts readable event date formats and rejects past dates", () => {
 		const futureYear = new Date().getUTCFullYear() + 2;
 		const futureDate = `10 Desember ${futureYear}`;
@@ -240,6 +282,31 @@ describe("SITA chat widget", () => {
 		expect(element("#sitaChatMessages").textContent).toContain(
 			"Di kota mana acaranya?",
 		);
+	});
+
+	it("offers a guided wedding plan with progress and skippable steps", () => {
+		element("#sitaChatToggle").click();
+		element("[data-sita-guide]").click();
+
+		const skip = element("#sitaChatGuideSkip");
+		expect(element("#sitaChatMessages").textContent).toContain(
+			"Langkah 1 dari 4",
+		);
+		expect(skip.classList.contains("hidden")).toBe(false);
+
+		skip.click();
+		expect(element("#sitaChatMessages").textContent).toContain(
+			"Langkah 2 dari 4",
+		);
+		expect(element("#sitaChatMessages").textContent).toContain(
+			"Di kota mana acaranya?",
+		);
+
+		skip.click();
+		expect(element("#sitaChatMessages").textContent).toContain(
+			"Langkah 3 dari 4",
+		);
+		expect(element("#sitaChatMessages").textContent).toContain("anggaran");
 	});
 
 	it("carries booking criteria into the admin handoff", async () => {
@@ -472,7 +539,13 @@ describe("SITA chat widget", () => {
 			JSON.parse(
 				dom.window.localStorage.getItem("sita-package-shortlist-v1") ?? "[]",
 			),
-		).toEqual([{ title: "Paket Mawar", href: "/packages/paket-mawar" }]);
+		).toEqual([
+			{
+				title: "Paket Mawar",
+				href: "/packages/paket-mawar",
+				meta: { description: "Paket pernikahan" },
+			},
+		]);
 
 		element("[data-sita-share-shortlist]").click();
 		expect(element("#sitaChatLead").classList.contains("hidden")).toBe(false);
@@ -502,6 +575,80 @@ describe("SITA chat widget", () => {
 			name: "Dewi",
 			topic: "packages",
 		});
+	});
+
+	it("renders a comparison table for saved shortlist items", async () => {
+		element("#sitaChatToggle").click();
+		submitQuestion("Paket pernikahan", undefined, [
+			{
+				title: "Paket Mawar",
+				description: "Kapasitas 300 tamu · Mulai dari Rp25.000.000",
+				actions: [{ label: "Lihat paket", href: "/packages/paket-mawar" }],
+			},
+		]);
+
+		await vi.waitFor(
+			() =>
+				expect(
+					dom.window.document.querySelector("[data-sita-shortlist-save]"),
+				).not.toBeNull(),
+			{ timeout: 3000 },
+		);
+		(element("[data-sita-shortlist-save]") as HTMLButtonElement).click();
+
+		submitQuestion("Paket pernikahan", undefined, [
+			{
+				title: "Paket Melati",
+				description: "Kapasitas 150 tamu · Mulai dari Rp18.000.000",
+				actions: [{ label: "Lihat paket", href: "/packages/paket-melati" }],
+			},
+		]);
+
+		await vi.waitFor(
+			() =>
+				expect(
+					dom.window.document.querySelectorAll("[data-sita-shortlist-save]")
+						.length,
+				).toBeGreaterThan(1),
+			{ timeout: 3000 },
+		);
+		const saveButtons = dom.window.document.querySelectorAll<HTMLButtonElement>(
+			"[data-sita-shortlist-save]",
+		);
+		saveButtons[saveButtons.length - 1].click();
+
+		expect(
+			element("#sitaChatShortlistToggle").classList.contains("hidden"),
+		).toBe(false);
+		(element("#sitaChatShortlistToggle") as HTMLButtonElement).click();
+		expect(element("#sitaChatShortlist").classList.contains("hidden")).toBe(
+			false,
+		);
+		expect(
+			(element("#sitaChatShortlistCompare") as HTMLButtonElement).disabled,
+		).toBe(false);
+
+		(element("#sitaChatShortlistCompare") as HTMLButtonElement).click();
+		expect(
+			element("#sitaChatShortlistCompareView").classList.contains("hidden"),
+		).toBe(false);
+
+		const table = element("#sitaChatCompareTable table");
+		expect(table.textContent).toContain("Paket Mawar");
+		expect(table.textContent).toContain("Paket Melati");
+		expect(table.textContent).toContain("Rp25.000.000");
+		expect(table.textContent).toContain("150 tamu");
+		expect(table.textContent).toContain("Harga");
+		expect(table.textContent).toContain("Kapasitas");
+
+		(
+			dom.window.document.querySelector(
+				"[data-sita-shortlist-compare-close]",
+			) as HTMLButtonElement
+		).click();
+		expect(
+			element("#sitaChatShortlistCompareView").classList.contains("hidden"),
+		).toBe(true);
 	});
 
 	it("menolak URL kartu, sumber, dan handoff di luar skema aman", async () => {
@@ -559,5 +706,186 @@ describe("SITA chat widget", () => {
 			{ timeout: 3000 },
 		);
 		expect(dom.window.document.querySelector(".sita-chat-handoff")).toBeNull();
+	});
+
+	it("starts a new topic without clearing chat history", () => {
+		element("#sitaChatToggle").click();
+		element("[data-sita-topic='packages']").click();
+		element("[data-sita-new-topic]").click();
+
+		expect(element("#sitaChatMessages").textContent).toContain(
+			"Topik baru dimulai",
+		);
+		expect(element("#sitaChatOnboarding").classList.contains("hidden")).toBe(
+			false,
+		);
+	});
+
+	it("submits on Enter but not on Shift+Enter", async () => {
+		const input = element("#sitaChatInput") as HTMLTextAreaElement;
+		input.value = "Shift enter";
+		input.dispatchEvent(
+			new dom.window.KeyboardEvent("keydown", {
+				key: "Enter",
+				shiftKey: true,
+				bubbles: true,
+				cancelable: true,
+			}),
+		);
+		expect(input.value).toBe("Shift enter");
+
+		input.value = "Harga paket";
+		input.dispatchEvent(
+			new dom.window.KeyboardEvent("keydown", {
+				key: "Enter",
+				bubbles: true,
+				cancelable: true,
+			}),
+		);
+		expect(input.value).toBe("");
+		await vi.waitFor(
+			() =>
+				expect(element("#sitaChatMessages").textContent).toContain(
+					"Harga paket",
+				),
+			{ timeout: 3000 },
+		);
+	});
+
+	it("saves the draft while typing and clears it after sending", async () => {
+		const input = element("#sitaChatInput") as HTMLTextAreaElement;
+		input.value = "Draft pertanyaan";
+		input.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+		expect(dom.window.localStorage.getItem("sita-chat-draft-v1")).toBe(
+			"Draft pertanyaan",
+		);
+
+		submitQuestion("Draft pertanyaan");
+		await vi.waitFor(
+			() =>
+				expect(
+					dom.window.localStorage.getItem("sita-chat-draft-v1"),
+				).toBeNull(),
+			{ timeout: 3000 },
+		);
+	});
+
+	it("shows three cards and reveals the rest on demand", async () => {
+		const cards = ["A", "B", "C", "D"].map((name) => ({
+			title: `Paket ${name}`,
+			description: `Deskripsi ${name}`,
+			actions: [{ label: "Lihat", href: `/packages/${name.toLowerCase()}` }],
+		}));
+		submitQuestion("Harga paket", undefined, cards);
+
+		await vi.waitFor(
+			() =>
+				expect(
+					dom.window.document.querySelectorAll(".sita-chat-card"),
+				).toHaveLength(4),
+			{ timeout: 3000 },
+		);
+		expect(
+			dom.window.document.querySelectorAll(".sita-chat-card--hidden"),
+		).toHaveLength(1);
+
+		(element("[data-sita-show-all-cards]") as HTMLButtonElement).click();
+		expect(
+			dom.window.document.querySelectorAll(".sita-chat-card--hidden"),
+		).toHaveLength(0);
+		expect(
+			dom.window.document.querySelector("[data-sita-show-all-cards]"),
+		).toBe(null);
+	});
+
+	it("menawarkan undo setelah menghapus item shortlist", async () => {
+		const cards = [
+			{
+				title: "Paket A",
+				description: "Deskripsi A",
+				actions: [{ label: "Simpan", href: "/packages/a" }],
+			},
+		];
+		submitQuestion("Harga paket", undefined, cards);
+
+		await vi.waitFor(
+			() =>
+				expect(
+					dom.window.document.querySelector("[data-sita-shortlist-save]"),
+				).not.toBeNull(),
+			{ timeout: 3000 },
+		);
+		(element("[data-sita-shortlist-save]") as HTMLButtonElement).click();
+
+		await vi.waitFor(
+			() =>
+				expect(
+					dom.window.document.querySelector("[data-sita-shortlist-remove]"),
+				).not.toBeNull(),
+			{ timeout: 3000 },
+		);
+
+		element("#sitaChatShortlistToggle").click();
+		await vi.waitFor(
+			() =>
+				expect(
+					dom.window.document.querySelector("[data-sita-shortlist-remove]"),
+				).not.toBeNull(),
+			{ timeout: 3000 },
+		);
+		(element("[data-sita-shortlist-remove]") as HTMLButtonElement).click();
+
+		await vi.waitFor(
+			() =>
+				expect(
+					dom.window.document.querySelector("[data-sita-shortlist-undo]"),
+				).not.toBeNull(),
+			{ timeout: 3000 },
+		);
+		expect(
+			dom.window.document.querySelectorAll("[data-sita-shortlist-remove]"),
+		).toHaveLength(0);
+		expect(element("#sitaChatMessages").textContent).toContain("Urungkan");
+	});
+
+	it("mengeksport shortlist ke file teks", async () => {
+		const cards = [
+			{
+				title: "Paket Eksport",
+				description: "Deskripsi export",
+				actions: [{ label: "Simpan", href: "/packages/export" }],
+			},
+		];
+		submitQuestion("Harga paket", undefined, cards);
+
+		await vi.waitFor(
+			() =>
+				expect(
+					dom.window.document.querySelector("[data-sita-shortlist-save]"),
+				).not.toBeNull(),
+			{ timeout: 3000 },
+		);
+		(element("[data-sita-shortlist-save]") as HTMLButtonElement).click();
+
+		await vi.waitFor(
+			() =>
+				expect(
+					dom.window.document.querySelector("[data-sita-shortlist-export]"),
+				).not.toBeNull(),
+			{ timeout: 3000 },
+		);
+		const exportBtn = element(
+			"[data-sita-shortlist-export]",
+		) as HTMLButtonElement;
+		expect(exportBtn.disabled).toBe(false);
+		expect(exportBtn.textContent).toContain("Unduh teks");
+
+		const clickSpy = vi.spyOn(dom.window.HTMLAnchorElement.prototype, "click");
+		exportBtn.click();
+		expect(clickSpy).toHaveBeenCalledTimes(1);
+		clickSpy.mockRestore();
+		expect(element("#sitaChatMessages").textContent).toContain(
+			"File shortlist diunduh",
+		);
 	});
 });

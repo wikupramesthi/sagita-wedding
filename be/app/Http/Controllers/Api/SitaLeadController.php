@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\SitaLeadNotification;
 use App\Models\Sita\SitaLead;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -48,10 +50,39 @@ class SitaLeadController extends Controller
             'status' => 'new',
         ]);
 
+        $this->notifyLead($lead);
+
         return response()->json([
             'success' => true,
             'status' => 'success',
             'data' => ['uuid' => $lead->uuid],
         ], 201);
+    }
+
+    private function notifyLead(SitaLead $lead): void
+    {
+        $notifyEmail = config('sita.lead.notify_email', '');
+        if ($notifyEmail) {
+            Mail::to($notifyEmail)->send(new SitaLeadNotification($lead));
+        }
+
+        $webhook = config('sita.lead.crm_webhook_url', '');
+        if ($webhook) {
+            try {
+                Http::timeout(5)->post($webhook, [
+                    'event' => 'lead.created',
+                    'lead_uuid' => $lead->uuid,
+                    'name' => $lead->name,
+                    'phone' => $lead->phone,
+                    'topic' => $lead->topic,
+                    'criteria' => $lead->criteria,
+                    'score' => $lead->score,
+                    'message' => $lead->message,
+                    'created_at' => $lead->created_at?->toISOString(),
+                ]);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
     }
 }

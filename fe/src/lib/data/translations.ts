@@ -510,7 +510,7 @@ const rawTranslations = {
 		classFilterAll: "All Levels",
 		classFilterFoundation: "Foundation",
 		classFilterIntermediate: "Intermediate",
-		classFilterAdvance: "Advance",
+		classFilterAdvance: "Advanced",
 		classJoinTitle: "Interested in joining?",
 		classJoinDesc: "Contact us for packages and pricing",
 		classWhatsappUs: "WhatsApp Us",
@@ -667,6 +667,7 @@ const rawTranslations = {
 		footerCommunity: "Our Partners",
 		footerConsultation: "Start a consultation",
 		homeHeroTitle: "A special day for a story that lasts forever",
+		siteTagline: "Wedding Planner",
 		siteDesc:
 			"Thoughtful wedding planning, trusted vendor coordination, and attentive support on the day—so you can be fully present for your celebration.",
 		ctaHelpTitle: "Not sure where to begin?",
@@ -732,10 +733,10 @@ const rawTranslations = {
 
 		// --- detail kelas ---
 		backToClasses: "Kembali ke Daftar Kelas",
-		levelLabel: "Level",
+		levelLabel: "Tingkat",
 		levelAdvanced: "Lanjutan",
 		vendorLabel: "Vendor",
-		venueLabel: "Venue",
+		venueLabel: "Lokasi",
 		scheduleLabel: "Jadwal Kelas",
 		schedulePick: "Pilih jadwal yang kamu inginkan",
 		scheduleHint:
@@ -753,8 +754,8 @@ const rawTranslations = {
 		blackoutDates: "Tanggal tidak tersedia",
 		activePromos: "Promo aktif",
 		addonsTitle: "Layanan tambahan",
-		minQuantity: "Min",
-		maxQuantity: "Maks",
+		minQuantity: "Min.",
+		maxQuantity: "Maks.",
 		mostPopular: "Paling Populer",
 		chooseYourOption: "Opsi Paket",
 		chooseYourOptionDesc:
@@ -767,9 +768,9 @@ const rawTranslations = {
 
 		// --- jadwal ---
 		filterTitle: "Filter",
-		filterAllLevels: "Semua Level",
+		filterAllLevels: "Semua Tingkat",
 		filterAllTimes: "Semua Waktu",
-		filterAllVenues: "Semua Venue",
+		filterAllVenues: "Semua Lokasi",
 		filterMorning: "Pagi",
 		filterAfternoon: "Siang",
 		filterEvening: "Sore",
@@ -926,7 +927,7 @@ const rawTranslations = {
 		homePreparationEyebrow: "AKUN ANGGOTA SAGITA",
 		homePreparationTitlePrefix: "Pantau semuanya dari",
 		homePreparationTitleAccent: "satu",
-		homePreparationTitleSuffix: "dashboard",
+		homePreparationTitleSuffix: "dasbor",
 		homePreparationDescription:
 			"Satu akun untuk memantau seluruh layanan dan persiapan pernikahan—mulai dari paket dan pesanan, status pembayaran, checklist, hingga timeline acara.",
 		homePreparationFeatures: [
@@ -1010,11 +1011,11 @@ const rawTranslations = {
 		classGuideDesc:
 			"Semua kelas dipandu vendor tersertifikasi dengan perhatian personal.",
 		classSearchPlaceholder: "Cari kelas...",
-		classFilterLevel: "Level:",
-		classFilterAll: "Semua Level",
-		classFilterFoundation: "Foundation",
-		classFilterIntermediate: "Intermediate",
-		classFilterAdvance: "Advance",
+		classFilterLevel: "Tingkat:",
+		classFilterAll: "Semua Tingkat",
+		classFilterFoundation: "Dasar",
+		classFilterIntermediate: "Menengah",
+		classFilterAdvance: "Lanjutan",
 		classJoinTitle: "Tertarik bergabung?",
 		classJoinDesc: "Hubungi kami untuk info paket dan harga",
 		classWhatsappUs: "WhatsApp Kami",
@@ -1172,6 +1173,7 @@ const rawTranslations = {
 		footerCommunity: "Mitra Kami",
 		footerConsultation: "Mulai konsultasi",
 		homeHeroTitle: "Sebuah hari istimewa untuk kisah selamanya",
+		siteTagline: "Wedding Organizer & Paket Pernikahan",
 		siteDesc:
 			"Perencanaan pernikahan yang penuh perhatian, koordinasi vendor tepercaya, dan pendampingan pada hari acara—agar Anda dapat hadir sepenuhnya di setiap momen.",
 		ctaHelpTitle: "Belum yakin harus mulai dari mana?",

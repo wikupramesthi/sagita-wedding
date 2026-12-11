@@ -619,7 +619,9 @@ describe("pageScript wiring", () => {
 
 		expect(res.status).toBe(200);
 		expect(res.text).toContain('src="https://example.test/sagita-logo.webp"');
-		expect(res.text).toContain('"slogan":"Wedding Planner"');
+		expect(res.text).toContain(
+			'"slogan":"Wedding Organizer & Paket Pernikahan"',
+		);
 		expect(res.text).toContain('href="tel:+62812"');
 		expect(res.text).toContain('href="https://www.instagram.com/sagita.test/"');
 		expect(res.text).toContain('aria-label="Sagita Wedding on Instagram"');
@@ -1410,10 +1412,15 @@ describe("pageScript wiring", () => {
 		);
 
 		const cookieLocale = await request(app).get("/").set("Cookie", "locale=en");
-		expect(cookieLocale.text).toMatch(/<html lang="id"[^>]*>/);
+		expect(cookieLocale.text).toMatch(/<html lang="en"[^>]*>/);
 		expect(cookieLocale.text).toMatch(
-			/<link rel="canonical" href="https?:\/\/[^"]+\/"/,
+			/<link rel="canonical" href="https?:\/\/[^"]+\/\?lang=en"/,
 		);
+		const englishNavigation = await request(app)
+			.get("/blog")
+			.set("Cookie", "locale=en");
+		expect(englishNavigation.text).toMatch(/<html lang="en"[^>]*>/);
+		expect(englishNavigation.text).toContain("Tips &amp;");
 
 		const english = await request(app).get("/?lang=en");
 		expect(english.text).toMatch(/<html lang="en"[^>]*>/);

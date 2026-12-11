@@ -25,6 +25,13 @@ export function parseStoredMessage(item: unknown): StoredChatMessage | null {
 		sender: record.sender,
 		text: record.text.slice(0, 5000),
 	};
+	if (
+		typeof record.at === "number" &&
+		Number.isFinite(record.at) &&
+		record.at > 0
+	) {
+		message.at = Math.floor(record.at);
+	}
 	const cards = record.cards;
 	if (Array.isArray(cards) && cards.every(isChatCard)) {
 		message.cards = cards.slice(0, 6);

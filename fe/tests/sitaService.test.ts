@@ -95,6 +95,35 @@ describe("Sita database answers", () => {
 		expect(result.cards.map((card) => card.title)).toEqual(["Paket Melati"]);
 	});
 
+	it("offers the consultation form when no package matches the criteria", async () => {
+		getPageBatchMock.mockResolvedValue({ packages: [] });
+		const criteria = { budgetLimit: 50_000_000, guestCount: 250 };
+
+		const indonesian = await answerSitaQuestion("Paket", "id", {
+			topic: "packages",
+			criteria,
+		});
+		const english = await answerSitaQuestion("Packages", "en", {
+			topic: "packages",
+			criteria,
+		});
+
+		expect(indonesian.answer).toContain("mengisi formulir konsultasi");
+		expect(indonesian.cards[0].actions).toEqual([
+			{
+				label: "Isi formulir konsultasi",
+				href: "/formulir-konsultasi",
+			},
+		]);
+		expect(english.answer).toContain("fill out our consultation form");
+		expect(english.cards[0].actions).toEqual([
+			{
+				label: "Fill out the consultation form",
+				href: "/formulir-konsultasi",
+			},
+		]);
+	});
+
 	it("reuses structured package criteria for a follow-up question", async () => {
 		getPageBatchMock.mockResolvedValue({
 			packages: [

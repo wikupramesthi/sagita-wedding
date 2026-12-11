@@ -1,4 +1,4 @@
-import type { SavedPackage } from "./sitaChatTypes.js";
+import type { SavedPackage, SavedPackageMeta } from "./sitaChatTypes.js";
 
 export const SHORTLIST_KEY = "sita-package-shortlist-v1";
 export const MAX_SHORTLIST_ITEMS = 20;
@@ -35,16 +35,45 @@ export function parseSavedPackages(raw: string | null): SavedPackage[] {
 				return [];
 			}
 			const record = item as Record<string, unknown>;
-			return typeof record.title === "string" &&
-				record.title.trim() &&
-				typeof record.href === "string" &&
-				isShortlistHref(record.href)
-				? [{ title: record.title.trim().slice(0, 120), href: record.href }]
-				: [];
+			if (
+				typeof record.title !== "string" ||
+				!record.title.trim() ||
+				typeof record.href !== "string" ||
+				!isShortlistHref(record.href)
+			) {
+				return [];
+			}
+			const meta = sanitizeMeta(record.meta);
+			return [
+				{
+					title: record.title.trim().slice(0, 120),
+					href: record.href,
+					...(meta ? { meta } : {}),
+				},
+			];
 		});
 	} catch {
 		return [];
 	}
+}
+
+function sanitizeMeta(value: unknown): SavedPackageMeta | undefined {
+	if (!value || typeof value !== "object" || Array.isArray(value)) {
+		return undefined;
+	}
+	const record = value as Record<string, unknown>;
+	const clean = (input: unknown, max: number): string | undefined =>
+		typeof input === "string" && input.trim()
+			? input.trim().slice(0, max)
+			: undefined;
+	const meta: SavedPackageMeta = {};
+	const price = clean(record.price, 40);
+	const capacity = clean(record.capacity, 40);
+	const description = clean(record.description, 240);
+	if (price) meta.price = price;
+	if (capacity) meta.capacity = capacity;
+	if (description) meta.description = description;
+	return Object.keys(meta).length ? meta : undefined;
 }
 
 export function readSavedPackages(): SavedPackage[] {

@@ -150,4 +150,30 @@ describe("aksesibilitas halaman", () => {
 			expect(violations).toEqual([]);
 		});
 	}
+
+	it("widget Sita lolos audit axe WCAG A/AA", async () => {
+		const res = await request(app).get("/");
+		expect(res.status).toBe(200);
+
+		const dom = new JSDOM(res.text, {
+			url: "http://localhost:3000/",
+			runScripts: "outside-only",
+			pretendToBeVisual: true,
+		});
+		dom.window.document
+			.getElementById("sitaChatPanel")
+			?.classList.remove("hidden");
+		const win = dom.window as unknown as AxeWindow;
+		win.eval(axe.default.source);
+		const results = await win.axe.run(win.document);
+		const violations = results.violations.map((violation) => {
+			const targets = violation.nodes
+				.map((node) => node.target.join(" "))
+				.join(", ");
+			return `${violation.id} (${violation.nodes.length}): ${violation.help} → ${targets}`;
+		});
+
+		dom.window.close();
+		expect(violations).toEqual([]);
+	});
 });

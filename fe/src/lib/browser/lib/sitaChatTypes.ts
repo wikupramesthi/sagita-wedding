@@ -105,14 +105,22 @@ export function isChatSuggestion(value: unknown): value is ChatSuggestion {
 	);
 }
 
+export interface SavedPackageMeta {
+	price?: string;
+	capacity?: string;
+	description?: string;
+}
+
 export interface SavedPackage {
 	title: string;
 	href: string;
+	meta?: SavedPackageMeta;
 }
 
 export interface StoredChatMessage {
 	sender: "you" | "sita";
 	text: string;
+	at?: number;
 	cards?: ChatCard[];
 	suggestions?: ChatSuggestion[];
 	clarify?: ChatClarify;

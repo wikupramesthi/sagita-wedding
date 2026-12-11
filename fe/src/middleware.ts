@@ -74,7 +74,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
 			secure: env.IS_PROD,
 		});
 	}
-	const lang = hasLangParam ? langParam : DEFAULT_LOCALE;
+	const cookieLocale = cookies.get("locale")?.value;
+	const lang = hasLangParam
+		? langParam
+		: isLocale(cookieLocale)
+			? cookieLocale
+			: DEFAULT_LOCALE;
 	locals.lang = lang;
 	locals.dateLocale = lang === "id" ? "id-ID" : "en-US";
 	locals.t = translations[lang] ?? translations[DEFAULT_LOCALE];
@@ -128,9 +133,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
 	locals.siteUrl = env.SITE_URL;
 	locals.assetV = env.ASSET_V;
 	locals.user = user;
-	locals.title = site.metaTitle || `${site.name} — ${site.tagline}`;
+	locals.title =
+		lang === "en"
+			? `${site.name} — ${locals.t.siteTagline}`
+			: site.metaTitle || `${site.name} — ${locals.t.siteTagline}`;
 	locals.seo = {
-		description: site.metaDescription || site.description,
+		description:
+			lang === "en"
+				? locals.t.siteDesc
+				: site.metaDescription || site.description || locals.t.siteDesc,
 		keywords: site.metaKeywords,
 		robots: "index, follow",
 		ogImage: site.ogImage,

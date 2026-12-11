@@ -40,6 +40,7 @@ import {
 	isChatSuggestion,
 	isChatTopic,
 	type SavedPackage,
+	type SavedPackageMeta,
 	type StoredChatMessage,
 } from "./sitaChatTypes.js";
 
@@ -58,7 +59,6 @@ import {
 	const dateForm = document.getElementById("sitaChatDatePicker");
 	const dateInput = document.getElementById("sitaChatDateInput");
 	const badge = document.getElementById("sitaChatBadge");
-	const nudge = document.getElementById("sitaChatNudge");
 	const shortlistPanel = document.getElementById("sitaChatShortlist");
 	const shortlistToggle = document.getElementById("sitaChatShortlistToggle");
 	const shortlistToggleLabel = document.getElementById(
@@ -74,6 +74,13 @@ import {
 	const shortlistClearButton = document.getElementById(
 		"sitaChatShortlistClear",
 	);
+	const shortlistExportButton = document.getElementById(
+		"sitaChatShortlistExport",
+	);
+	const compareView = document.getElementById("sitaChatShortlistCompareView");
+	const compareTable = document.getElementById("sitaChatCompareTable");
+	const guideSkipButton = document.getElementById("sitaChatGuideSkip");
+	const scrollNewButton = document.getElementById("sitaChatScrollNew");
 
 	if (!(widget instanceof HTMLElement)) return;
 	if (!(toggle instanceof HTMLButtonElement)) return;
@@ -82,7 +89,9 @@ import {
 	if (!choices) return;
 	if (!(leadForm instanceof HTMLFormElement)) return;
 	if (!(composer instanceof HTMLFormElement)) return;
-	if (!(input instanceof HTMLInputElement)) return;
+	if (!(input instanceof HTMLInputElement) && input?.tagName !== "TEXTAREA") {
+		return;
+	}
 	if (!messages) return;
 
 	const chatWidget = widget;
@@ -92,8 +101,13 @@ import {
 	const chatChoices = choices;
 	const chatLeadForm = leadForm;
 	const chatComposer = composer;
-	const chatInput = input;
+	const chatInput = input as HTMLInputElement | HTMLTextAreaElement;
 	const chatMessages = messages;
+	const chatScrollNew =
+		scrollNewButton instanceof HTMLButtonElement ? scrollNewButton : null;
+	const DRAFT_KEY = "sita-chat-draft-v1";
+	const NEAR_BOTTOM_PX = 96;
+	const MAX_VISIBLE_CARDS = 3;
 	const visibleChoiceLabels = new Set(
 		[...chatChoices.querySelectorAll<HTMLButtonElement>("button")].map(
 			(button) => button.textContent?.trim().toLocaleLowerCase() || "",
@@ -132,14 +146,34 @@ import {
 			shortlistContact: "Bagikan shortlist ke admin",
 			shortlistPrompt: "Saya ingin konsultasi tentang pilihan berikut:",
 			shortlistSaved: "Pilihan disimpan di shortlist perangkat ini.",
-			shortlistRemoved: "Pilihan dihapus dari shortlist.",
-			shortlistCleared: "Shortlist dikosongkan.",
+			shortlistRemoved:
+				"Pilihan dihapus dari shortlist. Kamu bisa mengurungkannya.",
+			shortlistCleared: "Shortlist dikosongkan. Kamu bisa mengurungkannya.",
+			shortlistUndo: "Urungkan",
+			shortlistRestored: "Pilihan dikembalikan ke shortlist.",
+			shortlistExport: "Unduh teks",
+			shortlistExported: "File shortlist diunduh.",
+			shortlistUndoUnavailable:
+				"Pilihan ini sudah berubah, jadi tidak bisa diurungkan.",
+			shortlistExportTitle: "Shortlist Sagita Wedding",
 			shortlistTitle: "Shortlist kamu",
 			shortlistToggle: (count: number) => `Shortlist (${count})`,
 			shortlistEmpty: "Belum ada pilihan yang disimpan.",
 			shortlistRemove: "Hapus",
 			shortlistCompare: "Bandingkan",
 			shortlistClear: "Kosongkan",
+			shortlistKindPackage: "Paket",
+			shortlistKindVenue: "Venue",
+			shortlistKindVendor: "Vendor",
+			shortlistKindOther: "Pilihan",
+			compareTitle: "Perbandingan pilihan",
+			compareType: "Jenis",
+			comparePrice: "Harga",
+			compareCapacity: "Kapasitas",
+			compareSummary: "Ringkasan",
+			compareEmpty: "Simpan minimal dua pilihan untuk membandingkan.",
+			compareClose: "Tutup perbandingan",
+			compareAsk: "Tanya Sita",
 			shortlistUnavailable:
 				"Shortlist tidak dapat disimpan di perangkat ini. Coba lagi atau hubungi admin.",
 			invalidContact:
@@ -150,8 +184,6 @@ import {
 				"Link WhatsApp belum tersedia. Silakan gunakan tombol WhatsApp di halaman.",
 			empty: "Tulis pertanyaan terlebih dahulu.",
 			loading: "Sedang mencari informasi di data Sagita…",
-			nudgePackage: (title: string) =>
-				`Butuh bantuan soal ${title}? Aku bisa cek detail atau bantu bandingkan.`,
 			unavailable:
 				"Data Sagita sedang tidak dapat diakses. Coba lagi sebentar atau hubungi admin melalui WhatsApp.",
 			rateLimited:
@@ -162,9 +194,13 @@ import {
 			reset: "Riwayat dan kriteria sudah dihapus.",
 			retry: "Coba lagi",
 			guideStart:
-				"Aku bantu isi kebutuhanmu dulu, ya. Ini pertanyaan pertamaku.",
+				"Aku bantu susun rencanamu lewat 4 pertanyaan singkat: tanggal, kota, anggaran, dan jumlah tamu.",
 			guideDate:
 				"Kapan rencana acaranya? Bisa tulis 10-12-2026, 10 Des 2026, atau 10 Desember 2026.",
+			guideSkip: "Lewati langkah ini",
+			newTopic:
+				"Topik baru dimulai. Kriteria sebelumnya sudah direset, shortlist tetap tersimpan.",
+			showAllCards: (total: number) => `Lihat semua ${total} pilihan`,
 			pastDate:
 				"Tanggal tersebut sudah lewat. Silakan pilih tanggal acara lain.",
 			lowConfidence:
@@ -172,7 +208,6 @@ import {
 			confirmWithAdmin: "Konfirmasi ke admin",
 			copyAnswer: "Salin jawaban",
 			copied: "Jawaban disalin.",
-			shareAnswer: "Bagikan ke WhatsApp",
 			followUpPackages1: "Harga paket terendah",
 			followUpPackages2: "Paket untuk 200 tamu",
 			followUpVenues1: "Venue apa yang tersedia",
@@ -215,14 +250,34 @@ import {
 			shortlistContact: "Share shortlist with the team",
 			shortlistPrompt: "I'd like to discuss these selections:",
 			shortlistSaved: "Selection saved to this device's shortlist.",
-			shortlistRemoved: "Selection removed from the shortlist.",
-			shortlistCleared: "Shortlist cleared.",
+			shortlistRemoved:
+				"Selection removed from the shortlist. You can undo this.",
+			shortlistCleared: "Shortlist cleared. You can undo this.",
+			shortlistUndo: "Undo",
+			shortlistRestored: "Selection restored to the shortlist.",
+			shortlistExport: "Download text",
+			shortlistExported: "Shortlist file downloaded.",
+			shortlistUndoUnavailable:
+				"That selection has changed, so it can no longer be undone.",
+			shortlistExportTitle: "Sagita Wedding shortlist",
 			shortlistTitle: "Your shortlist",
 			shortlistToggle: (count: number) => `Shortlist (${count})`,
 			shortlistEmpty: "No selections saved yet.",
 			shortlistRemove: "Remove",
 			shortlistCompare: "Compare",
 			shortlistClear: "Clear",
+			shortlistKindPackage: "Package",
+			shortlistKindVenue: "Venue",
+			shortlistKindVendor: "Vendor",
+			shortlistKindOther: "Selection",
+			compareTitle: "Selection comparison",
+			compareType: "Type",
+			comparePrice: "Price",
+			compareCapacity: "Capacity",
+			compareSummary: "Summary",
+			compareEmpty: "Save at least two selections to compare them.",
+			compareClose: "Close comparison",
+			compareAsk: "Ask Sita",
 			shortlistUnavailable:
 				"Shortlist could not be saved on this device. Try again or contact the team.",
 			invalidContact:
@@ -233,8 +288,6 @@ import {
 				"The WhatsApp link is unavailable. Please use the WhatsApp button on the page.",
 			empty: "Please enter a question first.",
 			loading: "Searching Sagita data…",
-			nudgePackage: (title: string) =>
-				`Need help with ${title}? I can check the details or help you compare.`,
 			unavailable:
 				"Sagita data is temporarily unavailable. Try again or contact the team on WhatsApp.",
 			rateLimited: "Too many questions in one minute. I'll take a short break.",
@@ -244,9 +297,13 @@ import {
 			reset: "History and criteria have been cleared.",
 			retry: "Try again",
 			guideStart:
-				"Let me collect a few details first. Here's my first question.",
+				"Let me build your plan with 4 quick questions: date, city, budget, and guest count.",
 			guideDate:
 				"When is the event? You can write 10-12-2026, 10 Dec 2026, or December 10, 2026.",
+			guideSkip: "Skip this step",
+			newTopic:
+				"Started a new topic. Previous criteria were reset, your shortlist is still saved.",
+			showAllCards: (total: number) => `Show all ${total} options`,
 			pastDate:
 				"That date has already passed. Please choose another event date.",
 			lowConfidence:
@@ -254,7 +311,6 @@ import {
 			confirmWithAdmin: "Confirm with the team",
 			copyAnswer: "Copy answer",
 			copied: "Answer copied.",
-			shareAnswer: "Share via WhatsApp",
 			followUpPackages1: "Lowest package price",
 			followUpPackages2: "Package for 200 guests",
 			followUpVenues1: "Which venues are available",
@@ -286,10 +342,72 @@ import {
 	let isSending = false;
 	let rateLimitedUntil = 0;
 	const minimumTypingDuration = 1200;
-	const nudgeKey = "sita-nudge-v1";
 	let turnCounter = 0;
 	let unreadCount = 0;
 	let savedPackages = readSavedPackages();
+	let shortlistUndo: SavedPackage[] | null = null;
+
+	function shortlistExportText(): string {
+		const lines = [copy.shortlistExportTitle, ""];
+		savedPackages.forEach((item, index) => {
+			const details = [
+				shortlistKindLabel(item.href),
+				item.meta?.price,
+				item.meta?.capacity,
+			]
+				.filter(Boolean)
+				.join(" · ");
+			lines.push(
+				`${index + 1}. ${item.title}${details ? ` (${details})` : ""}`,
+			);
+			try {
+				lines.push(new URL(item.href, window.location.origin).href);
+			} catch {
+				lines.push(item.href);
+			}
+			if (item.meta?.description) lines.push(item.meta.description);
+		});
+		return lines.join("\n");
+	}
+
+	function exportShortlist(): void {
+		if (!savedPackages.length) return;
+		const anchor = document.createElement("a");
+		anchor.href = `data:text/plain;charset=utf-8,${encodeURIComponent(
+			shortlistExportText(),
+		)}`;
+		anchor.download = "sita-shortlist.txt";
+		anchor.rel = "noopener";
+		document.body.append(anchor);
+		anchor.click();
+		anchor.remove();
+		addMessage(copy.sita, copy.shortlistExported);
+	}
+
+	function showShortlistUndo(text: string): void {
+		const bubble = addMessage(copy.sita, text);
+		const button = document.createElement("button");
+		button.type = "button";
+		button.className = "sita-chat-undo";
+		button.dataset.sitaShortlistUndo = "true";
+		button.textContent = copy.shortlistUndo;
+		bubble.append(button);
+	}
+
+	function undoShortlistChange(): void {
+		if (!shortlistUndo) {
+			addMessage(copy.sita, copy.shortlistUndoUnavailable);
+			return;
+		}
+		savedPackages = shortlistUndo;
+		shortlistUndo = null;
+		if (!persistShortlist()) {
+			addMessage(copy.sita, copy.shortlistUnavailable);
+			return;
+		}
+		renderShortlist();
+		addMessage(copy.sita, copy.shortlistRestored);
+	}
 
 	const readHistory = readChatHistory;
 	const appendHistory = appendChatHistory;
@@ -344,6 +462,138 @@ import {
 		return "packages";
 	}
 
+	function shortlistKindLabel(href: string): string {
+		const kind = savedPackageKind(href);
+		if (kind === "package") return copy.shortlistKindPackage;
+		if (kind === "venue") return copy.shortlistKindVenue;
+		if (kind === "vendor") return copy.shortlistKindVendor;
+		return copy.shortlistKindOther;
+	}
+
+	function savedMetaFromCard(card: ChatCard): SavedPackageMeta | undefined {
+		const description = card.description.trim();
+		if (!description) return undefined;
+		const price = description.match(/(?:Rp|IDR)\s?[\d][\d.,]*/i)?.[0]?.trim();
+		const capacity = description
+			.match(/\d[\d.,]*\s*(?:tamu|guests?|orang|pax)\b/i)?.[0]
+			?.trim();
+		const meta: SavedPackageMeta = { description: description.slice(0, 240) };
+		if (price) meta.price = price.slice(0, 40);
+		if (capacity) meta.capacity = capacity.slice(0, 40);
+		return meta;
+	}
+
+	function renderCompareTable(): void {
+		if (!(compareTable instanceof HTMLElement)) return;
+		compareTable.replaceChildren();
+		if (savedPackages.length < 2) {
+			const empty = document.createElement("p");
+			empty.className = "sita-chat-compare__empty";
+			empty.textContent = copy.compareEmpty;
+			compareTable.append(empty);
+			return;
+		}
+
+		const table = document.createElement("table");
+		const caption = document.createElement("caption");
+		caption.className = "sr-only";
+		caption.textContent = copy.compareTitle;
+		table.append(caption);
+
+		const head = document.createElement("thead");
+		const headRow = document.createElement("tr");
+		const corner = document.createElement("th");
+		corner.scope = "col";
+		headRow.append(corner);
+		for (const item of savedPackages) {
+			const th = document.createElement("th");
+			th.scope = "col";
+			const link = document.createElement("a");
+			link.href = item.href;
+			link.textContent = item.title;
+			th.append(link);
+			headRow.append(th);
+		}
+		head.append(headRow);
+		table.append(head);
+
+		const rows: { label: string; value: (item: SavedPackage) => string }[] = [
+			{
+				label: copy.compareType,
+				value: (item) => shortlistKindLabel(item.href),
+			},
+		];
+		if (savedPackages.some((item) => item.meta?.price)) {
+			rows.push({
+				label: copy.comparePrice,
+				value: (item) => item.meta?.price ?? "-",
+			});
+		}
+		if (savedPackages.some((item) => item.meta?.capacity)) {
+			rows.push({
+				label: copy.compareCapacity,
+				value: (item) => item.meta?.capacity ?? "-",
+			});
+		}
+		if (savedPackages.some((item) => item.meta?.description)) {
+			rows.push({
+				label: copy.compareSummary,
+				value: (item) => item.meta?.description ?? "-",
+			});
+		}
+
+		const body = document.createElement("tbody");
+		for (const row of rows) {
+			const tr = document.createElement("tr");
+			const th = document.createElement("th");
+			th.scope = "row";
+			th.textContent = row.label;
+			tr.append(th);
+			for (const item of savedPackages) {
+				const td = document.createElement("td");
+				td.textContent = row.value(item);
+				tr.append(td);
+			}
+			body.append(tr);
+		}
+		table.append(body);
+		compareTable.append(table);
+	}
+
+	function setCompareOpen(open: boolean): void {
+		compareView?.classList.toggle("hidden", !open);
+		if (open) renderCompareTable();
+	}
+
+	function shortlistComparePrompt(): string {
+		const topic = shortlistTopic();
+		const names = savedPackages.map((item) => item.title).join(" vs ");
+		return topic === "venues"
+			? locale === "id"
+				? `Bandingkan venue ${names}`
+				: `Compare venues ${names}`
+			: topic === "vendors"
+				? locale === "id"
+					? `Bandingkan vendor ${names}`
+					: `Compare vendors ${names}`
+				: locale === "id"
+					? `Bandingkan paket ${names}`
+					: `Compare packages ${names}`;
+	}
+
+	function compareShortlist(): void {
+		if (savedPackages.length < 2) return;
+		setShortlistOpen(false);
+		setCompareOpen(true);
+	}
+
+	function askSitaToCompareShortlist(): void {
+		if (savedPackages.length < 2) return;
+		const prompt = shortlistComparePrompt();
+		setCompareOpen(false);
+		void askSita(prompt, shortlistTopic());
+	}
+
 	function shareShortlistToAdmin(): void {
 		if (!savedPackages.length) return;
 		selectedQuestion = `${copy.shortlistPrompt} ${savedPackages
@@ -352,26 +602,6 @@ import {
 		activeTopic = shortlistTopic();
 		setShortlistOpen(false);
 		showContactForm(copy.shortlistContact);
-	}
-
-	function compareShortlist(): void {
-		if (savedPackages.length < 2) return;
-		const topic = shortlistTopic();
-		const names = savedPackages.map((item) => item.title).join(" vs ");
-		const prompt =
-			topic === "venues"
-				? locale === "id"
-					? `Bandingkan venue ${names}`
-					: `Compare venues ${names}`
-				: topic === "vendors"
-					? locale === "id"
-						? `Bandingkan vendor ${names}`
-						: `Compare vendors ${names}`
-					: locale === "id"
-						? `Bandingkan paket ${names}`
-						: `Compare packages ${names}`;
-		setShortlistOpen(false);
-		void askSita(prompt, topic);
 	}
 
 	function addFollowUpSuggestions(suggestions: ChatSuggestion[]): void {
@@ -416,6 +646,9 @@ import {
 		}
 		if (!savedPackages.length) {
 			shortlistPanel?.classList.add("hidden");
+			compareView?.classList.add("hidden");
+		} else if (savedPackages.length < 2) {
+			setCompareOpen(false);
 		}
 		if (shortlistCompareButton instanceof HTMLButtonElement) {
 			shortlistCompareButton.disabled = savedPackages.length < 2;
@@ -425,6 +658,9 @@ import {
 		}
 		if (shortlistClearButton instanceof HTMLButtonElement) {
 			shortlistClearButton.disabled = savedPackages.length < 1;
+		}
+		if (shortlistExportButton instanceof HTMLButtonElement) {
+			shortlistExportButton.disabled = savedPackages.length < 1;
 		}
 		if (!(shortlistList instanceof HTMLElement)) return;
 		shortlistList.replaceChildren();
@@ -440,12 +676,15 @@ import {
 			const link = document.createElement("a");
 			link.href = item.href;
 			link.textContent = item.title;
+			const kind = document.createElement("span");
+			kind.className = "sita-chat-shortlist__kind";
+			kind.textContent = shortlistKindLabel(item.href);
 			const remove = document.createElement("button");
 			remove.type = "button";
 			remove.dataset.sitaShortlistRemove = item.href;
 			remove.dataset.sitaShortlistTitle = item.title;
 			remove.textContent = copy.shortlistRemove;
-			row.append(link, remove);
+			row.append(kind, link, remove);
 			shortlistList.append(row);
 		}
 	}
@@ -677,11 +916,27 @@ import {
 		return Math.min(score, 100);
 	}
 
+	const guideOrder: GuideStep[] = ["date", "city", "budget", "guests"];
+
 	function guidePrompt(step: GuideStep): string {
-		if (step === "date") return copy.guideDate;
-		if (step === "city") return copy.guideCity;
-		if (step === "budget") return copy.guideBudget;
-		return copy.guideGuests;
+		const question =
+			step === "date"
+				? copy.guideDate
+				: step === "city"
+					? copy.guideCity
+					: step === "budget"
+						? copy.guideBudget
+						: copy.guideGuests;
+		const position = guideOrder.indexOf(step) + 1;
+		const progress =
+			locale === "id"
+				? `Langkah ${position} dari ${guideOrder.length}`
+				: `Step ${position} of ${guideOrder.length}`;
+		return `${progress} · ${question}`;
+	}
+
+	function setGuideSkipVisible(visible: boolean): void {
+		guideSkipButton?.classList.toggle("hidden", !visible);
 	}
 
 	function isBookingIntent(value: string): boolean {
@@ -700,13 +955,33 @@ import {
 		hideLeadForm();
 		showDatePicker();
 		onboarding?.classList.add("hidden");
+		setGuideSkipVisible(true);
 		addMessage(copy.you, selectedQuestion);
-		addMessage(copy.sita, `${copy.guideStart}\n${copy.guideDate}`);
+		addMessage(copy.sita, `${copy.guideStart}\n${guidePrompt("date")}`);
+		chatInput.focus();
+	}
+
+	function skipGuideStep(): void {
+		if (!guideStep) return;
+		addMessage(copy.you, copy.guideSkip);
+		if (guideStep === "date") {
+			hideDatePicker();
+			guideStep = "city";
+		} else if (guideStep === "city") {
+			guideStep = "budget";
+		} else if (guideStep === "budget") {
+			guideStep = "guests";
+		} else {
+			finishGuide();
+			return;
+		}
+		addMessage(copy.sita, guidePrompt(guideStep));
 		chatInput.focus();
 	}
 
 	function finishGuide(): void {
 		guideStep = null;
+		setGuideSkipVisible(false);
 		const parts = [
 			locale === "id"
 				? "Rekomendasikan paket pernikahan"
@@ -841,6 +1116,80 @@ import {
 		}
 	}
 
+	function scrollMessageToTop(message: HTMLElement): void {
+		const containerTop = chatMessages.getBoundingClientRect().top;
+		const messageTop = message.getBoundingClientRect().top;
+		const paddingTop =
+			Number.parseFloat(window.getComputedStyle(chatMessages).paddingTop) || 0;
+		chatMessages.scrollTop += messageTop - containerTop - paddingTop;
+	}
+
+	function scrollToLatestAnswer(): void {
+		const answers = chatMessages.querySelectorAll<HTMLElement>(
+			".sita-chat-message--assistant",
+		);
+		const latestAnswer = answers.item(answers.length - 1);
+		if (latestAnswer) scrollMessageToTop(latestAnswer);
+	}
+
+	function isNearBottom(): boolean {
+		return (
+			chatMessages.scrollHeight -
+				chatMessages.scrollTop -
+				chatMessages.clientHeight <=
+			NEAR_BOTTOM_PX
+		);
+	}
+
+	function setScrollNewVisible(visible: boolean): void {
+		chatScrollNew?.classList.toggle("hidden", !visible);
+	}
+
+	function scrollChatToBottom(): void {
+		chatMessages.scrollTop = chatMessages.scrollHeight;
+		setScrollNewVisible(false);
+	}
+
+	function autoGrowInput(): void {
+		if (chatInput.tagName !== "TEXTAREA") return;
+		const textarea = chatInput as HTMLTextAreaElement;
+		textarea.style.height = "auto";
+		const maxHeight = 120;
+		textarea.style.height = `${Math.min(textarea.scrollHeight, maxHeight)}px`;
+		textarea.style.overflowY =
+			textarea.scrollHeight > maxHeight ? "auto" : "hidden";
+	}
+
+	function saveDraft(): void {
+		try {
+			const value = chatInput.value;
+			if (value.trim()) localStorage.setItem(DRAFT_KEY, value.slice(0, 500));
+			else localStorage.removeItem(DRAFT_KEY);
+		} catch {
+			/* ignore unavailable storage */
+		}
+	}
+
+	function clearDraft(): void {
+		try {
+			localStorage.removeItem(DRAFT_KEY);
+		} catch {
+			/* ignore unavailable storage */
+		}
+	}
+
+	function restoreDraft(): void {
+		try {
+			const draft = localStorage.getItem(DRAFT_KEY);
+			if (draft && !chatInput.value) {
+				chatInput.value = draft.slice(0, 500);
+				autoGrowInput();
+			}
+		} catch {
+			/* ignore unavailable storage */
+		}
+	}
+
 	/**
 	 * Menampilkan jawaban secara bertahap (efek streaming) tanpa mengubah
 	 * kontrak API. Bila requestAnimationFrame tidak tersedia (mis. jsdom),
@@ -862,7 +1211,12 @@ import {
 			const progress = Math.min(1, (Date.now() - start) / duration);
 			const count = Math.max(1, Math.floor(text.length * progress));
 			node.textContent = text.slice(0, count);
-			chatMessages.scrollTop = chatMessages.scrollHeight;
+			const answer = node.closest<HTMLElement>(".sita-chat-message--assistant");
+			if (answer && !chatPanel.classList.contains("hidden")) {
+				scrollMessageToTop(answer);
+			} else {
+				chatMessages.scrollTop = chatMessages.scrollHeight;
+			}
 			if (progress < 1) raf(step);
 			else node.textContent = text;
 		};
@@ -880,7 +1234,14 @@ import {
 		persist = true,
 		source?: ChatSource,
 		stream = false,
+		at?: number,
 	): HTMLElement {
+		const timestamp = at ?? Date.now();
+		const stickToBottom =
+			sender === copy.you ||
+			loading ||
+			chatPanel.classList.contains("hidden") ||
+			isNearBottom();
 		const bubble = document.createElement("article");
 		bubble.className = "sita-chat-message";
 		if (sender === copy.sita && !loading) {
@@ -946,9 +1307,12 @@ import {
 			bubble.classList.add("sita-chat-message--with-cards");
 			const cardList = document.createElement("div");
 			cardList.className = "sita-chat-cards";
-			for (const card of cards) {
+			for (const [cardIndex, card] of cards.entries()) {
 				const cardElement = document.createElement("article");
 				cardElement.className = "sita-chat-card";
+				if (cardIndex >= MAX_VISIBLE_CARDS) {
+					cardElement.classList.add("sita-chat-card--hidden");
+				}
 
 				if (card.image && isSafeCardUrl(card.image)) {
 					const image = document.createElement("img");
@@ -1022,9 +1386,11 @@ import {
 					isShortlistHref(action.href),
 				)?.href;
 				if (shortlistHref) {
+					const meta = savedMetaFromCard(card);
 					const candidate: SavedPackage = {
 						title: card.title.trim().slice(0, 120),
 						href: shortlistHref,
+						...(meta ? { meta } : {}),
 					};
 					const isSaved = savedPackages.some((saved) =>
 						sameSavedPackage(saved, candidate),
@@ -1062,6 +1428,14 @@ import {
 				}
 				cardElement.append(cardContent);
 				cardList.append(cardElement);
+			}
+			if (cards.length > MAX_VISIBLE_CARDS) {
+				const showAll = document.createElement("button");
+				showAll.type = "button";
+				showAll.className = "sita-chat-card__show-all";
+				showAll.dataset.sitaShowAllCards = "true";
+				showAll.textContent = copy.showAllCards(cards.length);
+				cardList.append(showAll);
 			}
 			bubble.append(cardList);
 		}
@@ -1136,19 +1510,26 @@ import {
 			copyButton.dataset.sitaCopy = "true";
 			copyButton.setAttribute("aria-label", copy.copyAnswer);
 			copyButton.textContent = copy.copyAnswer;
-			const shareButton = document.createElement("button");
-			shareButton.type = "button";
-			shareButton.dataset.sitaShare = "true";
-			shareButton.setAttribute("aria-label", copy.shareAnswer);
-			shareButton.textContent = copy.shareAnswer;
-			actions.append(helpful, unhelpful, copyButton, shareButton);
+			actions.append(helpful, unhelpful, copyButton);
 			bubble.append(actions);
+		}
+
+		if (!loading) {
+			const stamp = document.createElement("time");
+			stamp.className = "sita-chat-message__time";
+			stamp.dateTime = new Date(timestamp).toISOString();
+			stamp.textContent = new Intl.DateTimeFormat(
+				locale === "id" ? "id-ID" : "en-US",
+				{ hour: "2-digit", minute: "2-digit" },
+			).format(timestamp);
+			bubble.append(stamp);
 		}
 
 		if (!loading && persist) {
 			const record: StoredChatMessage = {
 				sender: sender === copy.you ? "you" : "sita",
 				text,
+				at: timestamp,
 			};
 			if (sender === copy.sita) {
 				if (cards.length) record.cards = cards.slice(0, 6);
@@ -1179,7 +1560,11 @@ import {
 			}
 			chatMessages.append(suggestionGroup);
 		}
-		chatMessages.scrollTop = chatMessages.scrollHeight;
+		if (stickToBottom) {
+			scrollChatToBottom();
+		} else {
+			setScrollNewVisible(true);
+		}
 		return bubble;
 	}
 
@@ -1189,7 +1574,6 @@ import {
 			badge.textContent = "";
 			badge.classList.add("hidden");
 		}
-		nudge?.classList.add("hidden");
 	}
 
 	function setUnread(increment = 1): void {
@@ -1212,6 +1596,9 @@ import {
 					? document.activeElement
 					: chatToggle;
 			chatInput.focus();
+			autoGrowInput();
+			scrollToLatestAnswer();
+			setScrollNewVisible(false);
 		} else {
 			returnFocus.focus();
 		}
@@ -1237,8 +1624,13 @@ import {
 		}
 		activeTopic = undefined;
 		guideStep = null;
+		setGuideSkipVisible(false);
 		selectedQuestion = "";
 		clearChatHistory();
+		clearDraft();
+		chatInput.value = "";
+		autoGrowInput();
+		setScrollNewVisible(false);
 		try {
 			sessionStorage.removeItem("sita-consultation-prefill");
 		} catch {
@@ -1261,8 +1653,25 @@ import {
 		chatInput.focus();
 	}
 
+	function startNewTopic() {
+		for (const key of Object.keys(activeCriteria)) {
+			delete activeCriteria[key as keyof ChatCriteria];
+		}
+		activeTopic = undefined;
+		guideStep = null;
+		setGuideSkipVisible(false);
+		selectedQuestion = "";
+		hideDatePicker();
+		hideLeadForm();
+		onboarding?.classList.remove("hidden");
+		chatChoices.classList.remove("hidden");
+		addMessage(copy.sita, copy.newTopic);
+		chatInput.focus();
+	}
+
 	function showContactForm(label: string) {
 		guideStep = null;
+		setGuideSkipVisible(false);
 		hideDatePicker();
 		addMessage(copy.you, label);
 		if (!selectedQuestion) selectedQuestion = label;
@@ -1280,6 +1689,7 @@ import {
 		if (isSending) return;
 		if (echoQuestion) {
 			guideStep = null;
+			setGuideSkipVisible(false);
 			hideDatePicker();
 		}
 		isSending = true;
@@ -1358,7 +1768,7 @@ import {
 				const decoder = new TextDecoder();
 				let buffer = "";
 				let streamBubble: HTMLElement | null = null;
-				let donePayload: unknown = undefined;
+				let donePayload: unknown;
 				while (true) {
 					const { value, done } = await reader.read();
 					if (done) break;
@@ -1533,6 +1943,9 @@ import {
 				data.source,
 				!streamedResponse,
 			);
+			if (!chatPanel.classList.contains("hidden")) {
+				scrollMessageToTop(answerBubble);
+			}
 			if (data.clarify?.options.some((option) => parseEventDate(option))) {
 				showDatePicker();
 			}
@@ -1581,7 +1994,16 @@ import {
 	chatCloseButton.addEventListener("click", () => setOpen(false));
 	resetButton?.addEventListener("click", resetSession);
 	document.addEventListener("keydown", (event) => {
-		if (event.key === "Escape" && !chatPanel.classList.contains("hidden")) {
+		if (event.key !== "Escape") return;
+		if (compareView && !compareView.classList.contains("hidden")) {
+			setCompareOpen(false);
+			return;
+		}
+		if (shortlistPanel && !shortlistPanel.classList.contains("hidden")) {
+			setShortlistOpen(false);
+			return;
+		}
+		if (!chatPanel.classList.contains("hidden")) {
 			setOpen(false);
 		}
 	});
@@ -1589,6 +2011,10 @@ import {
 	onboarding?.addEventListener("click", (event) => {
 		const target = event.target;
 		if (!(target instanceof Element)) return;
+		if (target.closest("[data-sita-guide]")) {
+			startGuide();
+			return;
+		}
 		const example = target.closest<HTMLButtonElement>("[data-sita-example]");
 		if (!example) return;
 		const exampleQuestion =
@@ -1603,6 +2029,10 @@ import {
 	shortlistToggle?.addEventListener("click", () => {
 		const isHidden = shortlistPanel?.classList.contains("hidden") ?? true;
 		setShortlistOpen(isHidden);
+	});
+
+	guideSkipButton?.addEventListener("click", () => {
+		skipGuideStep();
 	});
 
 	shortlistPanel?.addEventListener("click", (event) => {
@@ -1620,14 +2050,25 @@ import {
 			shareShortlistToAdmin();
 			return;
 		}
+		if (target.closest("[data-sita-shortlist-export]")) {
+			exportShortlist();
+			return;
+		}
 		if (target.closest("[data-sita-shortlist-clear]")) {
+			const previous = savedPackages;
 			savedPackages = [];
 			if (!persistShortlist()) {
+				savedPackages = previous;
 				addMessage(copy.sita, copy.shortlistUnavailable);
 				return;
 			}
+			shortlistUndo = previous;
 			renderShortlist();
-			addMessage(copy.sita, copy.shortlistCleared);
+			showShortlistUndo(copy.shortlistCleared);
+			return;
+		}
+		if (target.closest("[data-sita-shortlist-undo]")) {
+			undoShortlistChange();
 			return;
 		}
 		const remove = target.closest<HTMLButtonElement>(
@@ -1644,7 +2085,21 @@ import {
 			savedPackages = previous;
 			return;
 		}
+		shortlistUndo = previous;
 		renderShortlist();
+		showShortlistUndo(copy.shortlistRemoved);
+	});
+
+	compareView?.addEventListener("click", (event) => {
+		const target = event.target;
+		if (!(target instanceof Element)) return;
+		if (target.closest("[data-sita-shortlist-compare-close]")) {
+			setCompareOpen(false);
+			return;
+		}
+		if (target.closest("[data-sita-shortlist-compare-ask]")) {
+			askSitaToCompareShortlist();
+		}
 	});
 
 	chatChoices.addEventListener("click", (event) => {
@@ -1655,6 +2110,10 @@ import {
 		);
 		if (shareButton) {
 			shareShortlistToAdmin();
+			return;
+		}
+		if (target.closest("[data-sita-new-topic]")) {
+			startNewTopic();
 			return;
 		}
 		const choice = target.closest<HTMLButtonElement>("[data-sita-topic]");
@@ -1677,6 +2136,19 @@ import {
 		const retryButton = target.closest<HTMLButtonElement>("[data-sita-retry]");
 		if (retryButton) {
 			if (lastFailedQuestion) void askSita(lastFailedQuestion);
+			return;
+		}
+		const showAllCards = target.closest<HTMLButtonElement>(
+			"[data-sita-show-all-cards]",
+		);
+		if (showAllCards) {
+			const cardList = showAllCards.closest<HTMLElement>(".sita-chat-cards");
+			for (const card of cardList?.querySelectorAll<HTMLElement>(
+				".sita-chat-card--hidden",
+			) ?? []) {
+				card.classList.remove("sita-chat-card--hidden");
+			}
+			showAllCards.remove();
 			return;
 		}
 		const feedbackButton = target.closest<HTMLButtonElement>(
@@ -1732,19 +2204,6 @@ import {
 			}
 			return;
 		}
-		const shareButton = target.closest<HTMLButtonElement>("[data-sita-share]");
-		if (shareButton) {
-			const bubble = shareButton.closest<HTMLElement>(".sita-chat-message");
-			const textEl = bubble?.querySelector<HTMLElement>(
-				".sita-chat-message__text",
-			);
-			const text = textEl?.textContent ?? "";
-			if (text) {
-				const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
-				window.open(url, "_blank", "noopener,noreferrer");
-			}
-			return;
-		}
 		const clarifyButton = target.closest<HTMLButtonElement>(
 			"[data-sita-clarify]",
 		);
@@ -1772,6 +2231,7 @@ import {
 
 	chatComposer.addEventListener("submit", (event) => {
 		event.preventDefault();
+		if (isSending) return;
 		const question = chatInput.value.trim();
 		if (!question) {
 			addMessage(copy.sita, copy.empty);
@@ -1779,6 +2239,8 @@ import {
 			return;
 		}
 		chatInput.value = "";
+		clearDraft();
+		autoGrowInput();
 		if (guideStep) {
 			addMessage(copy.you, question);
 			handleGuideAnswer(question);
@@ -1789,6 +2251,58 @@ import {
 			return;
 		}
 		void askSita(question);
+	});
+
+	chatInput.addEventListener("input", () => {
+		autoGrowInput();
+		saveDraft();
+	});
+
+	chatInput.addEventListener("keydown", (event) => {
+		const keyEvent = event as KeyboardEvent;
+		if (keyEvent.key !== "Enter" || keyEvent.shiftKey || keyEvent.isComposing) {
+			return;
+		}
+		event.preventDefault();
+		if (isSending) return;
+		if (typeof chatComposer.requestSubmit === "function") {
+			chatComposer.requestSubmit();
+		} else {
+			chatComposer.dispatchEvent(
+				new Event("submit", { bubbles: true, cancelable: true }),
+			);
+		}
+	});
+
+	chatScrollNew?.addEventListener("click", () => {
+		scrollChatToBottom();
+		chatInput.focus();
+	});
+
+	chatMessages.addEventListener("scroll", () => {
+		if (isNearBottom()) setScrollNewVisible(false);
+	});
+
+	chatPanel.addEventListener("keydown", (event) => {
+		if (event.key !== "Tab") return;
+		const focusables = [
+			...chatPanel.querySelectorAll<HTMLElement>(
+				'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+			),
+		].filter(
+			(element) =>
+				!element.closest(".hidden") && !element.hasAttribute("hidden"),
+		);
+		if (!focusables.length) return;
+		const first = focusables[0];
+		const last = focusables[focusables.length - 1];
+		if (event.shiftKey && document.activeElement === first) {
+			event.preventDefault();
+			last.focus();
+		} else if (!event.shiftKey && document.activeElement === last) {
+			event.preventDefault();
+			first.focus();
+		}
 	});
 
 	if (
@@ -1925,96 +2439,32 @@ import {
 				item.clarify,
 				false,
 				item.source,
+				false,
+				item.at,
 			);
 		}
+		scrollChatToBottom();
 	}
 
 	renderHistoryFromStorage();
+	restoreDraft();
+	autoGrowInput();
+
+	try {
+		const deepLinkQuestion = new URL(window.location.href).searchParams
+			.get("q")
+			?.trim();
+		if (deepLinkQuestion) {
+			setOpen(true);
+			void askSita(deepLinkQuestion.slice(0, 500));
+		}
+	} catch {
+		/* ignore unavailable location */
+	}
 
 	window.addEventListener("storage", (event) => {
 		if (event.key !== CHAT_HISTORY_KEY) return;
 		renderHistoryFromStorage();
 		if (chatPanel.classList.contains("hidden")) setUnread();
 	});
-
-	function nudgeDismissedRecently(): boolean {
-		try {
-			const dismissed = Number(localStorage.getItem(nudgeKey) || 0);
-			return Date.now() - dismissed < 7 * 24 * 60 * 60 * 1000;
-		} catch {
-			return false;
-		}
-	}
-
-	function dismissNudge(): void {
-		nudge?.classList.add("hidden");
-		try {
-			localStorage.setItem(nudgeKey, String(Date.now()));
-		} catch {
-			/* ignore */
-		}
-	}
-
-	let nudgeShown = false;
-
-	function maybeShowNudge(): void {
-		if (!nudge || nudgeShown) return;
-		if (!chatPanel.classList.contains("hidden")) return;
-		if (nudgeDismissedRecently()) return;
-		const heading = document.querySelector("h1");
-		const path = window.location.pathname;
-		const nudgeText = nudge.querySelector<HTMLElement>(
-			"[data-sita-nudge-text]",
-		);
-		if (nudgeText && heading) {
-			const title = heading.textContent?.trim().slice(0, 80);
-			if (
-				title &&
-				(path.startsWith("/packages/") ||
-					path.startsWith("/venues/") ||
-					path.startsWith("/vendors/"))
-			) {
-				nudgeText.textContent = copy.nudgePackage(title);
-			}
-		}
-		nudgeShown = true;
-		nudge.classList.remove("hidden");
-	}
-
-	nudge?.addEventListener("click", (event) => {
-		const target = event.target;
-		if (
-			target instanceof Element &&
-			target.closest("[data-sita-nudge-close]")
-		) {
-			event.stopPropagation();
-			dismissNudge();
-			return;
-		}
-		nudge.classList.add("hidden");
-		setOpen(true);
-	});
-
-	window.setTimeout(maybeShowNudge, 15000);
-
-	document.addEventListener("mouseout", (event) => {
-		if (event.relatedTarget) return;
-		if (event.clientY > 0) return;
-		maybeShowNudge();
-	});
-
-	let scrollNudgeQueued = false;
-	window.addEventListener(
-		"scroll",
-		() => {
-			if (scrollNudgeQueued) return;
-			const scrollable =
-				document.documentElement.scrollHeight - window.innerHeight;
-			if (scrollable <= 0) return;
-			if (window.scrollY / scrollable < 0.6) return;
-			scrollNudgeQueued = true;
-			window.setTimeout(maybeShowNudge, 2000);
-		},
-		{ passive: true },
-	);
 })();
