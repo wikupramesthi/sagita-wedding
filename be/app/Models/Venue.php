@@ -10,6 +10,8 @@ class Venue extends Model
 {
     use HasUuids;
 
+    public const CITIES = ['Jakarta', 'Bogor', 'Depok', 'Tangerang', 'Bekasi'];
+
     protected $table = 'venues';
 
     protected $primaryKey = 'uuid';
@@ -25,6 +27,7 @@ class Venue extends Model
         'excerpt',
         'description',
         'address',
+        'city',
         'phone',
         'email',
         'google_maps_url',

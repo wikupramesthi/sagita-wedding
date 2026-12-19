@@ -170,20 +170,14 @@ CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 FRONTEND_API_KEY=secret-bersama-anda
 ```
 
-Siapkan database **pilih salah satu**:
-
-**Opsi A — Import dump (paling cepat, data lengkap):**
+Siapkan database:
 
 ```bash
-# Buat database bernama `sagita` di phpMyAdmin, lalu import file "sagita.sql"
-php artisan migrate          # pastikan tidak ada migrasi yang tertinggal
-```
-
-**Opsi B — Migrasi + seeder dari kosong:**
-
-```bash
+# Buat database bernama `sagita` di phpMyAdmin dulu
 php artisan migrate --seed
 ```
+
+Sumber data clone ada di `be/database/seeders/data/current-snapshot.sql`. `CurrentSnapshotSeeder` mengosongkan tabel aplikasi lalu mengisinya dari file tersebut, jadi hasil `migrate --seed` identik dengan data referensi. Gambar dan bukti pembayaran dibundling di `be/database/seeders/data/storage/` lalu dipulihkan `StorageSnapshotSeeder`, sehingga clone langsung tampil seperti data sekarang. Migrasi yang tertinggal akan tetap dijalankan lebih dulu. Jangan jalankan `db:seed` pada database yang sudah berisi data, karena tabel aplikasi dan isi `storage/app` akan ditimpa dari snapshot.
 
 Lanjutkan:
 

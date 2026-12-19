@@ -9,8 +9,6 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(CurrentSnapshotSeeder::class);
-        $this->call(AdminWeddingOpsSeeder::class);
-        $this->call(WeddingPackageCleanupSeeder::class);
-        $this->call(WeddingBrandCleanupSeeder::class);
+        $this->call(StorageSnapshotSeeder::class);
     }
 }

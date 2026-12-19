@@ -9,6 +9,7 @@ interface VenueItem {
 	name?: string;
 	excerpt?: string;
 	address?: string;
+	city?: string | null;
 	image?: string;
 	google_maps_url?: string;
 }
@@ -20,6 +21,7 @@ const data = await getPageBatch("venues");
 const venues: VenueItem[] = Array.isArray(data?.venues)
 	? (data.venues as VenueItem[])
 	: [];
+const venueCities = ["Jakarta", "Bogor", "Depok", "Tangerang", "Bekasi"];
 const venueGuidanceItems = [
 	{
 		icon: "map-pin",
@@ -115,37 +117,70 @@ const venueGuidanceItems = [
 									{venues.length === 1 ? t.venueCountSingularLabel : t.venueCountLabel}
 								</p>
 							</div>
-							<div class="w-full sm:max-w-lg">
-								<label for="venueSearch" class="mb-2 block text-xs font-semibold tracking-wide text-sage-800">
-									{t.venueSearchLabel}
-								</label>
-								<div class="relative">
-									<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-warm" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
-									<input
-										id="venueSearch"
-										type="search"
-										autocomplete="off"
-										class="h-12 w-full rounded-full border border-sand-300 bg-white pl-11 pr-12 text-sm text-sage-900 shadow-sm outline-none transition placeholder:text-stone-warm/70 focus:border-sage-700 focus:ring-4 focus:ring-sage-700/10"
-										placeholder={t.venueSearchPlaceholder}
-										aria-controls="venueList"
-										aria-describedby="venueResultCount"
-									/>
-									<button
-										type="button"
-										class="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-stone-warm transition hover:bg-sand-100 hover:text-sage-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sage-700"
-										id="venueSearchClear"
-										aria-label={t.venueSearchClear}
-										hidden
-									>
-										<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12" /></svg>
-									</button>
+							<div class="venue-filter-tools">
+								<div class="venue-filter-controls">
+									<div class="venue-filter-search">
+										<label for="venueSearch" class="mb-2 block text-xs font-semibold tracking-wide text-sage-800">
+											{t.venueSearchLabel}
+										</label>
+										<div class="relative">
+											<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-warm" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+											<input
+												id="venueSearch"
+												type="search"
+												autocomplete="off"
+												class="h-12 w-full rounded-full border border-sand-300 bg-white pl-11 pr-12 text-sm text-sage-900 shadow-sm outline-none transition placeholder:text-stone-warm/70 focus:border-sage-700 focus:ring-4 focus:ring-sage-700/10"
+												placeholder={t.venueSearchPlaceholder}
+												aria-controls="venueList"
+												aria-describedby="venueResultCount"
+											/>
+											<button
+												type="button"
+												class="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-stone-warm transition hover:bg-sand-100 hover:text-sage-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sage-700"
+												id="venueSearchClear"
+												aria-label={t.venueSearchClear}
+												hidden
+											>
+												<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12" /></svg>
+											</button>
+										</div>
+									</div>
+									<div class="venue-filter-location">
+										<label for="venueLocationFilter" class="mb-2 block text-xs font-semibold tracking-wide text-sage-800">
+											{t.venueLocationFilterLabel}
+										</label>
+										<select
+											id="venueLocationFilter"
+											class="h-12 w-full rounded-full border border-sand-300 bg-white px-4 text-sm text-sage-900 shadow-sm outline-none transition focus:border-sage-700 focus:ring-4 focus:ring-sage-700/10"
+											aria-controls="venueList"
+											aria-describedby="venueResultCount"
+										>
+											<option value="">{t.venueLocationAll}</option>
+											{venueCities.map((city) => <option value={city}>{city}</option>)}
+										</select>
+									</div>
 								</div>
+							</div>
+						</div>
+						<div id="venueCompareBar" class="venue-compare-bar mt-4 flex-wrap items-center justify-between gap-4 rounded-2xl border border-sand-200 bg-white px-5 py-4 shadow-sm" hidden aria-live="polite">
+							<div>
+								<p id="venueCompareCount" class="text-sm font-semibold text-sage-900" data-count-template={t.venueCompareCount}></p>
+								<p class="mt-1 text-xs text-stone-warm">{t.venueCompareHint}</p>
+							</div>
+							<div class="flex flex-wrap gap-2">
+								<button id="venueCompareOpen" type="button" class="inline-flex min-h-10 items-center rounded-full bg-sage-800 px-5 text-sm font-semibold text-white transition hover:bg-sage-900 disabled:cursor-not-allowed disabled:opacity-50" disabled>
+									{t.venueCompareButton}
+								</button>
+								<button id="venueCompareClear" type="button" class="inline-flex min-h-10 items-center rounded-full border border-sand-300 px-5 text-sm font-semibold text-sage-800 transition hover:bg-sand-50">
+									{t.venueCompareClear}
+								</button>
 							</div>
 						</div>
 						<div id="venueList" class="overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-[0_12px_42px_rgba(74,62,47,0.06)]">
 							{
 								venues.map((venue, index) => {
 									const mapQuery = [venue.name, venue.address].filter(Boolean).join(" ");
+									const venueKey = venue.slug || venue.uuid || `venue-${index}`;
 									const mapHref =
 										venue.google_maps_url && /^https?:\/\//i.test(venue.google_maps_url)
 											? venue.google_maps_url
@@ -154,7 +189,13 @@ const venueGuidanceItems = [
 										<article
 											id={`venue-${venue.slug || venue.uuid}`}
 											data-venue-item
-											data-search={[venue.name, venue.excerpt, venue.address]
+											data-venue-key={venueKey}
+											data-name={venue.name || ""}
+											data-city={venue.city || ""}
+											data-address={venue.address || ""}
+											data-description={venue.excerpt || ""}
+											data-map-href={mapHref}
+											data-search={[venue.name, venue.excerpt, venue.address, venue.city]
 												.filter(Boolean)
 												.join(" ")}
 											class="group relative grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 gap-y-3 border-b border-sand-200/80 px-4 py-5 transition-colors last:border-b-0 hover:bg-sand-50/80 sm:grid-cols-[2.5rem_8rem_minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:px-6 sm:py-6"
@@ -196,15 +237,29 @@ const venueGuidanceItems = [
 													</p>
 												)}
 											</div>
-											<a
-												href={mapHref}
-												target="_blank"
-												rel="noopener noreferrer"
-												class="col-start-2 row-start-2 inline-flex min-h-10 w-fit items-center gap-2 rounded-full border border-sage-200 px-4 text-xs font-semibold text-sage-800 transition hover:border-sage-800 hover:bg-sage-800 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-sage-700 focus-visible:outline-offset-2 sm:col-start-4 sm:row-start-auto sm:mt-0 sm:min-h-11 sm:px-5 sm:text-sm"
-											>
-												{t.venueMapCta}
-												<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg>
-											</a>
+											<div class="col-start-2 row-start-2 flex flex-wrap items-center gap-2 sm:col-start-4 sm:row-start-auto">
+												<a
+													href={mapHref}
+													target="_blank"
+													rel="noopener noreferrer"
+													class="inline-flex min-h-10 w-fit items-center gap-2 rounded-full border border-sage-200 px-4 text-xs font-semibold text-sage-800 transition hover:border-sage-800 hover:bg-sage-800 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-sage-700 focus-visible:outline-offset-2 sm:min-h-11 sm:px-5 sm:text-sm"
+												>
+													{t.venueMapCta}
+													<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg>
+												</a>
+												<button
+													type="button"
+													data-venue-compare-toggle
+													data-venue-key={venueKey}
+													data-select-label={t.venueCompareSelect}
+													data-remove-label={t.venueCompareRemove}
+													aria-pressed="false"
+													aria-label={`${t.venueCompareSelect}: ${venue.name || ""}`}
+													class="venue-compare-toggle inline-flex min-h-10 items-center rounded-full border border-sage-800 bg-sage-800 px-4 text-xs font-semibold text-white shadow-sm transition hover:border-sage-900 hover:bg-sage-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sage-700 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-11 sm:px-5 sm:text-sm"
+												>
+													{t.venueCompareSelect}
+												</button>
+											</div>
 										</article>
 									);
 								})
@@ -214,6 +269,26 @@ const venueGuidanceItems = [
 							<h2 class="font-display text-xl text-sage-900">{t.venueNoResults}</h2>
 							<p class="mt-2 text-sm text-stone-warm">{t.venueNoResultsDescription}</p>
 						</div>
+						<dialog
+							id="venueCompareDialog"
+							aria-labelledby="venueCompareTitle"
+							data-city-label={t.venueCompareCity}
+							data-address-label={t.venueCompareAddress}
+							data-overview-label={t.venueCompareOverview}
+							data-map-label={t.venueCompareMap}
+							data-unavailable-label={t.venueCompareNotAvailable}
+							class="venue-compare-dialog"
+						>
+							<div class="venue-compare-dialog-content">
+								<div class="flex items-start justify-between gap-4">
+									<h2 id="venueCompareTitle" class="font-display text-2xl text-sage-900 sm:text-3xl">{t.venueCompareTitle}</h2>
+									<form method="dialog">
+										<button type="submit" aria-label={t.venueCompareClose} class="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-sand-200 text-xl text-sage-800 transition hover:bg-sand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sage-700 focus-visible:outline-offset-2">×</button>
+									</form>
+								</div>
+								<div id="venueCompareCards" class="mt-6"></div>
+							</div>
+						</dialog>
 					</>
 				) : (
 					<div class="mx-auto max-w-2xl rounded-[1.75rem] border border-sand-200 bg-white px-7 py-12 text-center shadow-sm sm:px-12">
@@ -331,6 +406,171 @@ const venueGuidanceItems = [
 		</section>
 	</main>
 </BaseLayout>
+
+<style>
+	.venue-filter-tools {
+		flex: 1 1 0%;
+		width: 100%;
+	}
+
+	.venue-filter-controls {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.75rem;
+		width: 100%;
+	}
+
+	.venue-filter-search,
+	.venue-filter-location {
+		min-width: 0;
+	}
+
+	@media (min-width: 640px) {
+		.venue-filter-tools {
+			max-width: 42rem;
+		}
+
+		.venue-filter-controls {
+			grid-template-columns: minmax(0, 1fr) 12rem;
+		}
+	}
+</style>
+
+<style is:global>
+	.venue-compare-bar:not([hidden]) {
+		display: flex;
+	}
+
+	.venue-compare-toggle[aria-pressed="true"] {
+		border-color: var(--color-terracotta-600);
+		background: var(--color-terracotta-600);
+	}
+
+	.venue-compare-toggle[aria-pressed="true"]:hover {
+		border-color: var(--color-terracotta-700);
+		background: var(--color-terracotta-700);
+	}
+
+	.venue-compare-dialog {
+		position: fixed;
+		inset: 50vh auto auto 50vw;
+		inset: 50dvh auto auto 50vw;
+		transform: translate(-50%, -50%);
+		margin: 0;
+		width: min(94vw, 64rem);
+		max-width: none;
+		max-height: min(88vh, 52rem);
+		max-height: min(88dvh, 52rem);
+		padding: 0;
+		border: 1px solid var(--color-sand-200);
+		border-radius: 1rem;
+		color: var(--color-sage-900);
+		background: white;
+		box-shadow: 0 24px 80px rgb(34 40 33 / 22%);
+	}
+
+	.venue-compare-dialog::backdrop {
+		background: rgb(25 32 27 / 55%);
+		backdrop-filter: blur(3px);
+	}
+
+	.venue-compare-dialog-content {
+		max-height: min(88vh, 52rem);
+		max-height: min(88dvh, 52rem);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 1rem;
+	}
+
+	.venue-compare-dialog-content > div:first-child {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		border-bottom: 1px solid var(--color-sand-200);
+		padding-bottom: 1rem;
+		background: white;
+	}
+
+	.venue-compare-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+		gap: 1.25rem;
+	}
+
+	.venue-compare-card {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		border: 1px solid var(--color-sand-200);
+		border-radius: 1rem;
+		background: var(--color-sand-50);
+		padding: 1rem;
+	}
+
+	.venue-compare-card h3 {
+		min-height: 3rem;
+		font-family: var(--font-display, Georgia, serif);
+		font-size: 1.2rem;
+		font-weight: 600;
+		line-height: 1.3;
+		color: var(--color-sage-900);
+	}
+
+	.venue-compare-fields {
+		display: grid;
+		gap: 1rem;
+		margin-top: 1rem;
+	}
+
+	.venue-compare-field dt {
+		margin-bottom: 0.25rem;
+		font-size: 0.68rem;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--color-sage-700);
+	}
+
+	.venue-compare-field dd {
+		overflow-wrap: anywhere;
+		font-size: 0.875rem;
+		line-height: 1.55;
+		color: var(--color-stone-warm);
+	}
+
+	.venue-compare-card-footer {
+		margin-top: auto;
+		padding-top: 1.25rem;
+	}
+
+	.venue-compare-card-footer a {
+		display: inline-flex;
+		min-height: 2.5rem;
+		align-items: center;
+		gap: 0.5rem;
+		border-radius: 9999px;
+		background: var(--color-sage-800);
+		padding: 0 1rem;
+		color: white;
+		font-weight: 600;
+		text-decoration: none;
+		transition: background-color 150ms ease;
+	}
+
+	.venue-compare-card-footer a:hover {
+		background: var(--color-sage-900);
+	}
+
+	@media (min-width: 640px) {
+		.venue-compare-dialog {
+			border-radius: 1.5rem;
+		}
+
+		.venue-compare-dialog-content {
+			padding: 1.5rem;
+		}
+	}
+</style>
 
 <script>
 	import "../lib/browser/pages/venues";

@@ -46,4 +46,78 @@ class VenueModuleTest extends TestCase
         $this->assertSame('pages.venues.index', $response->name());
         $this->assertFalse(method_exists(Venue::class, 'schedules'));
     }
+
+    public function test_venue_index_filters_by_city_alongside_search_and_status(): void
+    {
+        $matchingVenue = Venue::create([
+            'name' => 'Jakarta Hall',
+            'slug' => 'jakarta-hall',
+            'address' => 'Central Jakarta',
+            'city' => 'Jakarta',
+            'status' => 'active',
+        ]);
+        Venue::create([
+            'name' => 'Bogor Hall',
+            'slug' => 'bogor-hall',
+            'address' => 'Bogor',
+            'city' => 'Bogor',
+            'status' => 'active',
+        ]);
+        Venue::create([
+            'name' => 'Inactive Jakarta Hall',
+            'slug' => 'inactive-jakarta-hall',
+            'address' => 'Jakarta',
+            'city' => 'Jakarta',
+            'status' => 'inactive',
+        ]);
+
+        $view = app(VenueController::class)->index(Request::create(
+            '/backend/venues',
+            'GET',
+            ['city' => 'Jakarta', 'q' => 'Hall', 'status' => 'active']
+        ));
+        $data = $view->getData();
+
+        $this->assertSame('Jakarta', $data['city']);
+        $this->assertCount(1, $data['venues']);
+        $this->assertSame($matchingVenue->uuid, $data['venues']->first()->uuid);
+    }
+
+    public function test_supported_city_is_available_and_persisted_for_venues(): void
+    {
+        $this->withoutMiddleware();
+
+        $this->from(route('venues.create'))
+            ->post(route('venues.store'), [
+                'name' => 'Venue Kota',
+                'address' => 'Jalan Melati',
+                'city' => 'Surabaya',
+                'status' => 'active',
+            ])
+            ->assertSessionHasErrors('city');
+
+        $this->post(route('venues.store'), [
+            'name' => 'Venue Kota',
+            'address' => 'Jalan Melati',
+            'city' => 'Jakarta',
+            'status' => 'active',
+        ])->assertRedirect(route('venues.index'));
+
+        $venue = Venue::query()->where('name', 'Venue Kota')->firstOrFail();
+        $this->assertSame('Jakarta', $venue->city);
+
+        $response = app(VenueController::class)->update(Request::create('/backend/venues/'.$venue->uuid, 'PUT', [
+            'name' => 'Venue Kota',
+            'address' => 'Jalan Melati',
+            'city' => 'Bogor',
+            'status' => 'active',
+        ]), $venue);
+
+        $this->assertSame(route('venues.index'), $response->getTargetUrl());
+
+        $this->assertDatabaseHas('venues', [
+            'uuid' => $venue->uuid,
+            'city' => 'Bogor',
+        ]);
+    }
 }

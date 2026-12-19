@@ -103,6 +103,7 @@ class BatchApiTest extends TestCase
         Venue::query()->create([
             'name' => 'Garden Hall',
             'address' => 'Jl. Garden 1',
+            'city' => 'Jakarta',
             'status' => 'active',
         ]);
         Venue::query()->create([
@@ -117,7 +118,8 @@ class BatchApiTest extends TestCase
             ->assertJsonPath('page', 'venues')
             ->assertJsonCount(1, 'data.venues')
             ->assertJsonPath('data.venues.0.name', 'Garden Hall')
-            ->assertJsonPath('data.venues.0.address', 'Jl. Garden 1');
+            ->assertJsonPath('data.venues.0.address', 'Jl. Garden 1')
+            ->assertJsonPath('data.venues.0.city', 'Jakarta');
     }
 
     public function test_detail_batch_requires_slug(): void

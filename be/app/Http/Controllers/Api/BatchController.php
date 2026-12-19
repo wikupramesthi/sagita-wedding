@@ -175,6 +175,7 @@ class BatchController extends Controller
                 'slug' => $venue->slug,
                 'excerpt' => $venue->excerpt ?: Str::limit(strip_tags($venue->description ?? ''), 180),
                 'address' => $venue->address,
+                'city' => $venue->city,
                 'google_maps_url' => $venue->google_maps_url,
                 'image' => $venue->image ? asset('storage/'.$venue->image) : null,
             ])

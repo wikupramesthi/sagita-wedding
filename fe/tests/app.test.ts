@@ -83,6 +83,7 @@ let homeVenues: unknown = [
 		name: "Venue Uji",
 		slug: "venue-uji",
 		address: "Jl. Pernikahan",
+		city: "Jakarta",
 		excerpt: "Tempat untuk perayaan istimewa.",
 	},
 ];
@@ -1436,6 +1437,8 @@ describe("pageScript wiring", () => {
 		expect(getPageBatch).toHaveBeenCalledWith("venues", undefined);
 		expect(res.text).toContain("Venue Uji");
 		expect(res.text).toContain("Jl. Pernikahan");
+		expect(res.text).toContain('id="venueLocationFilter"');
+		expect(res.text).toContain('value="Jakarta"');
 		expect(res.text).toContain("https://www.google.com/maps/search/");
 		expect(res.text).toContain('id="venueSearch"');
 		expect(res.text).toContain('id="venueList"');

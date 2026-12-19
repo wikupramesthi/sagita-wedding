@@ -66,6 +66,7 @@ interface VenueRecord {
 	name: string;
 	slug: string;
 	excerpt: string;
+	city: string;
 	address: string;
 	image: string;
 	mapsUrl: string;
@@ -96,6 +97,7 @@ function venueRecords(payload: unknown): VenueRecord[] {
 		if (!item) return [];
 		const name = plainText(item.name);
 		const excerpt = plainText(item.excerpt);
+		const city = plainText(item.city);
 		const address = plainText(item.address);
 		return name
 			? [
@@ -103,6 +105,7 @@ function venueRecords(payload: unknown): VenueRecord[] {
 						name,
 						slug: asText(item.slug),
 						excerpt,
+						city,
 						address,
 						image: asText(item.image),
 						mapsUrl: safeHttpsUrl(item.google_maps_url),
@@ -1285,7 +1288,7 @@ async function answerVenues(
 			record,
 			score: matchScore(
 				queryTokens,
-				`${record.name} ${record.address} ${record.excerpt}`,
+				`${record.name} ${record.city} ${record.address} ${record.excerpt}`,
 				aliases,
 			),
 		}))
@@ -1319,11 +1322,20 @@ async function answerVenues(
 				: "Here are some venues listed in Sagita's catalog. Share your preferred city to narrow the locations. The team will need to confirm date availability:",
 		cards: ranked.map(({ record }) => {
 			const slug = cleanSlugLoose(record.slug);
-			const mapQuery = [record.name, record.address].filter(Boolean).join(" ");
+			const location =
+				record.city &&
+				!record.address
+					.toLocaleLowerCase()
+					.includes(record.city.toLocaleLowerCase())
+					? [record.city, record.address].filter(Boolean).join(" · ")
+					: record.address;
+			const mapQuery = [record.name, record.city, record.address]
+				.filter(Boolean)
+				.join(" ");
 			return {
 				title: record.name,
 				description:
-					[record.address, record.excerpt].filter(Boolean).join(" · ") ||
+					[location, record.excerpt].filter(Boolean).join(" · ") ||
 					(locale === "id"
 						? "Informasi venue di data Sagita."
 						: "Venue information in Sagita's data."),

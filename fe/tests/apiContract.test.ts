@@ -87,6 +87,7 @@ describe("API contract", () => {
 			slug: "venue",
 			excerpt: "",
 			address: "",
+			city: "Jakarta",
 			google_maps_url: "",
 			image: null,
 		};

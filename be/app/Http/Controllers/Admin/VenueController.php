@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class VenueController extends Controller
 {
@@ -19,6 +20,8 @@ class VenueController extends Controller
         $q = trim((string) $request->query('q', ''));
         $status = $request->query('status', '');
         $status = in_array($status, ['active', 'inactive'], true) ? $status : '';
+        $city = $request->query('city', '');
+        $city = in_array($city, Venue::CITIES, true) ? $city : '';
 
         $query = Venue::query();
 
@@ -33,6 +36,10 @@ class VenueController extends Controller
 
         if ($status !== '') {
             $query->where('status', $status);
+        }
+
+        if ($city !== '') {
+            $query->where('city', $city);
         }
 
         $perPage = (int) $request->query('per_page', 12);
@@ -55,7 +62,7 @@ class VenueController extends Controller
 
         return view(
             'pages.venues.index',
-            compact('venues', 'stats', 'q', 'status', 'perPage')
+            compact('venues', 'stats', 'q', 'status', 'city', 'perPage')
         );
     }
 
@@ -78,6 +85,7 @@ class VenueController extends Controller
             'excerpt' => 'nullable|string',
             'description' => 'nullable|string',
             'address' => 'required|string',
+            'city' => ['required', 'string', Rule::in(Venue::CITIES)],
             'phone' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:255',
             'google_maps_url' => 'nullable|url|max:500',
@@ -105,6 +113,7 @@ class VenueController extends Controller
                 'excerpt' => $request->excerpt,
                 'description' => $request->description,
                 'address' => $request->address,
+                'city' => $request->city,
                 'phone' => $request->phone,
                 'email' => $request->email,
                 'google_maps_url' => $request->google_maps_url,
@@ -153,6 +162,7 @@ class VenueController extends Controller
             'excerpt' => 'nullable|string',
             'description' => 'nullable|string',
             'address' => 'required|string',
+            'city' => ['required', 'string', Rule::in(Venue::CITIES)],
             'phone' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:255',
             'google_maps_url' => 'nullable|url|max:500',
@@ -169,6 +179,7 @@ class VenueController extends Controller
                 'excerpt',
                 'description',
                 'address',
+                'city',
                 'phone',
                 'email',
                 'google_maps_url',
@@ -272,6 +283,7 @@ class VenueController extends Controller
             'excerpt' => 'Ringkasan',
             'description' => 'Deskripsi',
             'address' => 'Alamat',
+            'city' => 'Kota',
             'phone' => 'Telepon',
             'email' => 'Email',
             'google_maps_url' => 'URL Google Maps',

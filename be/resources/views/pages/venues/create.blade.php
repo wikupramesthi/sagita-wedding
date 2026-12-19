@@ -167,6 +167,38 @@
                         </div>
 
 
+                        {{-- City --}}
+                        <div class="mb-4">
+
+                            <label for="city" class="form-label fw-semibold">
+                                Kota <span class="text-danger">*</span>
+                            </label>
+
+                            <select id="city"
+                                name="city"
+                                class="form-select @error('city') is-invalid @enderror"
+                                required>
+
+                                <option value="">Pilih kota</option>
+
+                                @foreach (\App\Models\Venue::CITIES as $city)
+                                <option value="{{ $city }}"
+                                    {{ old('city') === $city ? 'selected' : '' }}>
+                                    {{ $city }}
+                                </option>
+                                @endforeach
+
+                            </select>
+
+                            @error('city')
+                            <div class="invalid-feedback">
+                                {{ $message }}
+                            </div>
+                            @enderror
+
+                        </div>
+
+
                         <div class="row g-3">
 
                             {{-- Phone --}}

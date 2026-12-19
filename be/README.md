@@ -16,6 +16,8 @@ php artisan serve
 
 `SESSION_COOKIE` harus sama dengan `SESSION_COOKIE_NAME` di `fe/.env`. `FRONTEND_API_KEY` harus sama dengan `API_KEY` di `fe/.env`.
 
+Data clone bersumber dari `database/seeders/data/current-snapshot.sql` dan dimuat oleh `CurrentSnapshotSeeder`. Gambar serta bukti pembayaran bersumber dari `database/seeders/data/storage/` dan dipulihkan `StorageSnapshotSeeder`. Keduanya menimpa data yang ada, jadi jalankan hanya pada database dan storage kosong.
+
 ## API
 
 Semua route `/api/v1/*` memakai `ApiSecurityHeaders`, `throttle:api`, dan `VerifyApiKey` (header `X-Api-Key`). Ringkasan endpoint dan kontrak batch ada di `../README.md`.

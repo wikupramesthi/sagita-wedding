@@ -61,6 +61,7 @@ export const VENUE_ITEM_CONTRACT = [
 	"slug",
 	"excerpt",
 	"address",
+	"city",
 	"google_maps_url",
 	"image",
 ] as const;

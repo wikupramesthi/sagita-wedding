@@ -72,6 +72,12 @@
             <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
                 <form method="GET" action="{{ route('venues.index') }}" class="d-flex flex-wrap align-items-end gap-2 flex-grow-1">
                     <div style="flex:1 1 160px;min-width:0;"><label class="form-label small mb-0">Cari</label><input type="text" name="q" value="{{ $q }}" class="form-control form-control-sm w-100" placeholder="Cari nama atau alamat venue..." autocomplete="off"></div>
+                    <div style="flex:1 1 130px;min-width:0;max-width:200px;"><label class="form-label small mb-0">Lokasi</label><select name="city" class="form-select form-select-sm w-100">
+                            <option value="">Semua Lokasi</option>
+                            @foreach (\App\Models\Venue::CITIES as $location)
+                            <option value="{{ $location }}" @selected($city === $location)>{{ $location }}</option>
+                            @endforeach
+                        </select></div>
                     <div style="flex:1 1 130px;min-width:0;max-width:200px;"><label class="form-label small mb-0">Status</label><select name="status" class="form-select form-select-sm w-100">
                             <option value="">Semua</option>
                             <option value="active" @selected($status==='active' )>Aktif</option>
@@ -90,7 +96,7 @@
         @forelse ($venues as $venue)
         <div class="col-12 col-md-6 col-xl-4">
 
-            <div class="card border-0 shadow-sm h-100 overflow-hidden">
+            <div class="card border-0 shadow-sm overflow-hidden">
                 <div class="position-relative">
 
                     @if ($venue->image)
@@ -256,7 +262,7 @@
                     </h5>
 
                     <p class="text-muted mb-4">
-                        @if ($q !== '' || $status !== '')
+                        @if ($q !== '' || $status !== '' || $city !== '')
                         Coba kata kunci atau filter lain, atau
                         <a href="{{ route('venues.index') }}">atur ulang filter</a>.
                         @else
@@ -265,7 +271,7 @@
                     </p>
 
                     @can('venues.create')
-                    @if ($q === '' && $status === '')
+                    @if ($q === '' && $status === '' && $city === '')
                     <a href="{{ route('venues.create') }}"
                         class="btn btn-primary px-4">
                         <i class="bi bi-plus-lg me-1"></i>

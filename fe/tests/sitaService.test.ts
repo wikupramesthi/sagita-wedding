@@ -217,13 +217,15 @@ describe("Sita database answers", () => {
 				{
 					name: "Gedung Jakarta",
 					slug: "gedung-jakarta",
-					address: "Jakarta Selatan",
+					city: "Jakarta",
+					address: "Jl. Raya No. 1",
 					excerpt: "Venue pernikahan.",
 				},
 				{
 					name: "Gedung Bogor",
 					slug: "gedung-bogor",
-					address: "Bogor",
+					city: "Bogor",
+					address: "Jl. Raya No. 2",
 					excerpt: "Venue pernikahan.",
 				},
 			],
@@ -235,8 +237,37 @@ describe("Sita database answers", () => {
 		});
 
 		expect(result.cards.map((card) => card.title)).toEqual(["Gedung Jakarta"]);
+		expect(result.cards[0].description).toContain("Jakarta");
 		expect(result.answer).toContain("di sekitar Jakarta");
 		expect(result.answer).toContain("dapat dikonfirmasi bersama tim Sagita");
+	});
+
+	it("matches a venue's structured city when its address omits the city", async () => {
+		getPageBatchMock.mockResolvedValue({
+			venues: [
+				{
+					name: "Gedung Bekasi",
+					slug: "gedung-bekasi",
+					city: "Bekasi",
+					address: "Jl. Raya No. 8",
+					excerpt: "Venue pernikahan.",
+				},
+				{
+					name: "Gedung Depok",
+					slug: "gedung-depok",
+					city: "Depok",
+					address: "Jl. Raya No. 9",
+					excerpt: "Venue pernikahan.",
+				},
+			],
+		});
+
+		const result = await answerSitaQuestion("Venue di Bekasi", "id");
+
+		expect(result.cards.map((card) => card.title)).toEqual(["Gedung Bekasi"]);
+		expect(result.cards[0].description).toContain("Bekasi");
+		expect(result.cards[0].description).toContain("Jl. Raya No. 8");
+		expect(result.cards[0].actions?.[1]?.href).toContain("Bekasi");
 	});
 
 	it("does not invent an answer when no FAQ matches", async () => {
