@@ -51,7 +51,7 @@ const lightHeroNav = headProps.heroNavLight ?? headProps.heroNav;
 	<body class="site-public">
 		<div class="page-loader" role="status" aria-live="polite" aria-atomic="true">
 			<span class="page-loader__ring" aria-hidden="true"></span>
-			<span class="page-loader__label">{lang === "en" ? "Loading page…" : "Memuat halaman…"}</span>
+			<span class="page-loader__label">{lang === "en" ? "Loading page..." : "Memuat halaman..."}</span>
 		</div>
 		{showNavbar && <Navbar heroNav={headProps.heroNav} heroNavLight={lightHeroNav} />}
 		<slot />

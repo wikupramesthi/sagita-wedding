@@ -8,14 +8,14 @@ const pageCopy = await optionalCmsPage("formulir-konsultasi").catch(() => null);
 const title = firstString(
 	pageCopy?.title,
 	isID
-		? "Konsultasi Wedding Organizer & Wedding Planner | Sagita"
+		? "Konsultasi Wedding Planner | Sagita"
 		: "Wedding Planning Consultation | Sagita Wedding Planner",
 );
 const metaDescription = firstString(
 	metaFrom(pageCopy?.excerpt),
 	isID
-		? "Konsultasikan rencana pernikahan dengan Sagita Wedding Planner. Bahas layanan Wedding Organizer, paket, koordinasi hari pernikahan, vendor, dan anggaran."
-		: "Plan your wedding with Sagita Wedding Planner. Discuss wedding planning, day-of coordination, vendor recommendations, packages, and budget.",
+		? "Ceritakan rencana dan prioritas pernikahan Anda kepada Sagita Wedding Planner. Kami akan membantu membahas pilihan dan langkah berikutnya."
+		: "Share your wedding plans and priorities with Sagita Wedding Planner. We’ll help you consider your options and next steps.",
 );
 const copy =
 	lang === "en"
@@ -27,7 +27,7 @@ const copy =
 					"Tell us a little about the celebration you have in mind. Our team will help you explore the services, packages, and next steps that best fit your plans.",
 				detailsTitle: "Wedding planning shaped around your celebration",
 				detailsText:
-					"Discuss full-service planning, wedding-day coordination, vendor recommendations, and package or budget options with Sagita Wedding Planner.",
+					"Tell us what matters to you. Together, we can discuss your plans, priorities, and a suitable next step.",
 				private:
 					"We’ll use your information only to follow up on this consultation.",
 				stepOne: "About you",
@@ -63,10 +63,10 @@ const copy =
 				],
 				service: "What would you like help with?",
 				serviceOptions: [
-					"Full wedding planning",
-					"Wedding day coordination",
-					"Venue & vendor recommendations",
-					"Budget & package consultation",
+					"Wedding planning priorities",
+					"Package options and inclusions",
+					"Budget and planning steps",
+					"Something else",
 				],
 				message: "Anything else we should know?",
 				messagePlaceholder: "Share your ideas, priorities, or questions…",
@@ -94,7 +94,7 @@ const copy =
 					"Ceritakan sedikit tentang pernikahan yang Anda impikan. Tim kami akan membantu menjajaki layanan, paket, dan langkah berikutnya yang paling sesuai dengan rencana Anda.",
 				detailsTitle: "Rencana pernikahan, dibahas bersama",
 				detailsText:
-					"Diskusikan perencanaan pernikahan, koordinasi di hari pernikahan, rekomendasi vendor, serta pilihan paket dan anggaran bersama Sagita Wedding Planner.",
+					"Ceritakan hal yang penting bagi Anda. Bersama tim Sagita, kita dapat membahas rencana, prioritas, dan langkah selanjutnya.",
 				private:
 					"Informasi Anda hanya digunakan untuk menindaklanjuti konsultasi ini.",
 				stepOne: "Tentang Anda",
@@ -130,10 +130,10 @@ const copy =
 				],
 				service: "Layanan apa yang ingin Anda diskusikan?",
 				serviceOptions: [
-					"Perencanaan pernikahan menyeluruh",
-					"Koordinasi di hari pernikahan",
-					"Rekomendasi venue dan vendor",
-					"Konsultasi anggaran dan paket",
+					"Prioritas perencanaan pernikahan",
+					"Pilihan dan cakupan paket",
+					"Anggaran dan langkah persiapan",
+					"Hal lainnya",
 				],
 				message: "Hal lain yang ingin kami ketahui?",
 				messagePlaceholder: "Ceritakan ide, prioritas, atau pertanyaan Anda…",
@@ -348,7 +348,7 @@ const copy =
 				class="consultation-success-confirm"
 				href={contactLinks.whatsappShortLink}
 				data-whatsapp-message={lang === "en"
-					? "Hello, I’ve submitted the wedding consultation form. I look forward to hearing from your team. Thank you."
+					? "Hello, I've submitted the wedding consultation form. I look forward to hearing from your team. Thank you."
 					: "Halo, saya sudah mengirim formulir konsultasi pernikahan. Mohon kabari saya jika ada informasi lebih lanjut. Terima kasih."}
 			>
 				{copy.whatsappConfirm}

@@ -4,6 +4,7 @@ export const BATCH_CONTRACT: Record<BatchPage, readonly string[]> = {
 	home: [
 		"weddingContentReady",
 		"sliderBanners",
+		"portfolioPhotos",
 		"testimonials",
 		"venues",
 		"packages",

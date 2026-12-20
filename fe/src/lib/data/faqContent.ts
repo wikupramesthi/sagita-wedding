@@ -26,13 +26,13 @@ const faqCopyByUuid: Record<string, Record<Locale, FaqCopy>> = {
 			kategori: "Packages & Services",
 			question: "What is included in a wedding planning package?",
 			answer:
-				"Each package is tailored to a different level of support and may include concept planning, vendor coordination, wedding-day coordination, décor, photography, videography, an MC, and entertainment. We’ll explain what’s included and help you find an option that suits your plans and budget.",
+				"Package inclusions vary. During a consultation, our team can walk you through the scope, terms, and pricing of each available option so you can decide what fits your plans.",
 		},
 		id: {
 			kategori: "Paket & Layanan",
-			question: "Apa saja yang termasuk dalam paket Wedding Organizer?",
+			question: "Apa saja yang termasuk dalam paket wedding planner?",
 			answer:
-				"Setiap paket menawarkan cakupan pendampingan yang berbeda, mulai dari perencanaan konsep dan koordinasi vendor hingga koordinasi hari pernikahan. Layanan tambahan dapat mencakup dekorasi, dokumentasi foto dan video, MC, serta hiburan. Tim kami akan menjelaskan setiap pilihan agar Anda dapat menentukan paket yang sesuai dengan rencana dan anggaran.",
+				"Cakupan setiap paket dapat berbeda. Dalam konsultasi, tim kami dapat menjelaskan layanan, ketentuan, dan harga pada pilihan yang tersedia agar Anda dapat mempertimbangkan paket yang sesuai dengan rencana.",
 		},
 	},
 	"9f25d34e-2a60-42cf-8379-ed069dc50ac0": {
@@ -54,13 +54,13 @@ const faqCopyByUuid: Record<string, Record<Locale, FaqCopy>> = {
 			kategori: "Vendors & Partners",
 			question: "Can we work with vendors of our choice?",
 			answer:
-				"Of course. You’re welcome to choose from our trusted partners or suggest vendors of your own. Our team will coordinate with your chosen vendors to keep everyone aligned on your concept, schedule, and event requirements.",
+				"Share your vendor preferences during a consultation. Our team can discuss how they fit into your plans and clarify the scope included in the package you choose.",
 		},
 		id: {
 			kategori: "Vendor & Mitra",
 			question: "Apakah kami boleh menggunakan vendor pilihan sendiri?",
 			answer:
-				"Tentu. Anda dapat memilih vendor rekanan kami atau mengajukan vendor pilihan sendiri. Tim kami akan berkoordinasi dengan seluruh vendor agar konsep, jadwal, dan kebutuhan acara dipahami dengan baik.",
+				"Silakan sampaikan pilihan vendor Anda saat konsultasi. Tim kami dapat membahas kesesuaiannya dengan rencana serta menjelaskan cakupan yang termasuk dalam paket pilihan Anda.",
 		},
 	},
 	"fd90f57c-53aa-4b5d-8e11-faea4808686d": {
@@ -68,14 +68,13 @@ const faqCopyByUuid: Record<string, Record<Locale, FaqCopy>> = {
 			kategori: "Wedding-Day Coordination",
 			question: "What will your team handle on the wedding day?",
 			answer:
-				"Our team will oversee preparations, coordinate vendors, and keep the celebration running to schedule. You and your loved ones can be present for every moment while we take care of the details.",
+				"The team’s role on the day depends on the package and agreed scope. We’ll explain the responsibilities and schedule during your consultation.",
 		},
 		id: {
 			kategori: "Koordinasi Hari Pernikahan",
-			question:
-				"Apa yang ditangani tim Wedding Organizer pada hari pernikahan?",
+			question: "Apa peran tim perencana pernikahan pada hari acara?",
 			answer:
-				"Tim kami mendampingi persiapan, mengoordinasikan vendor, dan menjaga agar rangkaian acara berjalan sesuai jadwal. Anda dan keluarga dapat menikmati setiap momen, sementara detail acara kami tangani.",
+				"Peran tim pada hari acara mengikuti paket dan cakupan yang disepakati. Rincian tugas serta susunan waktunya akan dibahas saat konsultasi.",
 		},
 	},
 	"95b200f1-69c7-4f1b-a76b-172bcf5fcc55": {

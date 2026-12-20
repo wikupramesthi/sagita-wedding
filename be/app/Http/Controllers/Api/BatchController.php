@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Album;
 use App\Models\User;
 use App\Models\Venue;
 use App\Services\BatchVersionService;
@@ -122,6 +123,7 @@ class BatchController extends Controller
         return [
             'weddingContentReady' => config('frontend.home_wedding_content_ready'),
             'sliderBanners' => $this->sliderBanners(),
+            'portfolioPhotos' => $this->portfolioPhotos(),
             'testimonials' => array_slice($this->data(
                 app(TestimonialController::class)->index(),
                 'testimonials',
@@ -156,6 +158,33 @@ class BatchController extends Controller
 
             return [];
         }
+    }
+
+    private function portfolioPhotos(): array
+    {
+        return Album::query()
+            ->where('status', 'active')
+            ->with(['fotos' => fn ($query) => $query
+                ->where('tipe', 'foto')
+                ->where('status', 'active')
+                ->select('banner.uuid', 'banner.nama', 'banner.gambar')
+            ])
+            ->orderBy('created_at', 'desc')
+            ->limit(12)
+            ->get()
+            ->flatMap(fn (Album $album) => $album->fotos
+                ->filter(fn ($photo) => ! empty($photo->gambar))
+                ->map(fn ($photo) => [
+                    'uuid' => $photo->uuid,
+                    'name' => ! empty($photo->nama) ? $photo->nama : $album->nama,
+                    'albumName' => $album->nama,
+                    'image' => asset('storage/'.$photo->gambar),
+                ])
+            )
+            ->filter()
+            ->values()
+            ->take(30)
+            ->all();
     }
 
     private function venues(): array

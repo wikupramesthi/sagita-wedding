@@ -815,11 +815,11 @@ function smallTalkAnswer(
 		answer:
 			kind === "thanks"
 				? locale === "id"
-					? "Sama-sama, Kak. Jika ada informasi lain tentang paket, venue, vendor, atau pemesanan yang ingin diketahui, aku siap membantu."
-					: "You're very welcome. I'm happy to help with any other questions about packages, venues, vendors, or booking."
+					? "Sama-sama, Kak 😊 Kalau mau, aku bisa bantu cek harga paket, cari venue, atau kasih rekomendasi sesuai budget/tamu."
+					: "You're welcome! If you'd like, I can help check package prices, find venues, or recommend options based on your budget/guest count."
 				: locale === "id"
-					? "Selamat datang, Kak. Aku Sita, asisten virtual Sagita Wedding. Dengan senang hati aku bantu mencari informasi tentang paket, venue, vendor, atau proses pemesanan."
-					: "Welcome! I'm Sita, Sagita Wedding's virtual assistant. I'd be happy to help with packages, venues, vendors, or the booking process.",
+					? "Hai Kak, aku Sita dari Sagita Wedding. Mau cari paket, venue, vendor, cek tanggal, atau tanya cara booking? Sebutkan kebutuhanmu ya, biar aku bantu carikan yang paling cocok."
+					: "Hi, I'm Sita from Sagita Wedding. Looking for packages, venues, vendors, date availability, or booking steps? Tell me what you need and I'll help you find the best fit.",
 		cards: [],
 		offerContact: false,
 		suggestions: topicMenuSuggestions(locale),
@@ -969,8 +969,8 @@ function fallback(locale: Locale): SitaAnswer {
 	return {
 		answer:
 			locale === "id"
-				? "Maaf, Kak, aku belum memahami pertanyaan tersebut. Apakah Kakak ingin mengetahui paket, venue, vendor, atau proses pemesanan?"
-				: "I'm sorry, I didn't quite understand your question. Would you like information about packages, venues, vendors, or booking?",
+				? "Maaf, Kak, aku belum menangkap maksudnya dengan jelas. Coba sebutkan yang kamu cari: paket & harga, venue, vendor, tanggal acara, atau cara booking. Kalau bisa, sertakan juga budget dan jumlah tamu supaya aku bisa rekomendasikan yang paling pas."
+				: "I didn't catch that clearly. Tell me what you need: package & pricing, venue, vendor, event date, or booking steps. If possible, include your budget and guest count so I can recommend the best fit.",
 		cards: [],
 		offerContact: true,
 		unanswered: true,
@@ -983,8 +983,8 @@ function contactAnswer(locale: Locale): SitaAnswer {
 	return {
 		answer:
 			locale === "id"
-				? "Untuk terhubung dengan admin, silakan pilih tombol “Hubungi admin” agar formulir kontak terbuka."
-				: "To reach the team, please select “Contact the team” to open the contact form.",
+				? 'Siap, Kak. Klik tombol "Hubungi admin" di bawah ini ya, nanti form WhatsApp akan terbuka.'
+				: 'Sure. Click "Contact the team" below and the WhatsApp form will open.',
 		cards: [],
 		offerContact: true,
 		confidence: 0.95,
@@ -1077,7 +1077,7 @@ async function answerPackages(
 		comparison && ranked.length < 2
 			? locale === "id"
 				? "Saat ini hanya ada satu paket yang sesuai untuk dibandingkan:"
-				: "At the moment, only one package matches your criteria for comparison:"
+				: "• the moment, only one package matches your criteria for comparison:"
 			: comparisonDetails
 				? `${comparisonDetails}. ${locale === "id" ? "Rincian setiap paket dapat Kakak lihat pada kartu berikut." : "Please see the cards below for details of each package."}`
 				: comparison
@@ -1106,8 +1106,8 @@ async function answerPackages(
 					? `Berikut pilihan paket yang telah disaring berdasarkan ${filterReasons.join(" dan ")}:`
 					: `Here are the package options filtered by ${filterReasons.join(" and ")}:`
 				: locale === "id"
-					? "Berikut beberapa paket yang tercatat di katalog Sagita. Harga mengikuti opsi yang tersedia. Jika Kakak berkenan, sampaikan anggaran maksimum atau jumlah tamu agar aku dapat menyaring pilihan yang sesuai:"
-					: "Here are some packages listed in Sagita's catalog. Prices follow the available options. Share your maximum budget or guest count, and I'll narrow down the choices for you:"),
+					? "Berikut paket yang relevan dari katalog Sagita. Kalau mau, sebutkan anggaran maksimal dan jumlah tamu supaya aku bisa persempit pilihan yang paling pas:"
+					: "Here are relevant packages from Sagita's catalog. Share your max budget and guest count and I can narrow this down to the best fit:"),
 		cards: ranked.map(({ record, price }) => {
 			const quotaValues = record.options
 				.map((option) => Number(option.quota))
@@ -1125,12 +1125,12 @@ async function answerPackages(
 					: "",
 			].filter(Boolean);
 			const details = [
-				record.description,
+				record.description ? record.description.slice(0, 140) : "",
 				record.guestCapacity
 					? `${locale === "id" ? "Kapasitas" : "Capacity"}: ${record.guestCapacity}`
 					: "",
 				price !== null
-					? `${locale === "id" ? "Mulai dari" : "Starting at"} ${formatPrice(price, locale)}`
+					? `${locale === "id" ? "Mulai" : "Starts from"} ${formatPrice(price, locale)}`
 					: "",
 				record.promos.length
 					? `Promo: ${record.promos.map((promo) => formatPromo(promo, locale)).join(", ")}`
@@ -1235,8 +1235,8 @@ async function answerVendors(
 				? `Berikut vendor kategori ${criteria.vendorCategory} yang tercatat di katalog Sagita:`
 				: `Here are the ${criteria.vendorCategory} vendors listed in Sagita's catalog:`
 			: locale === "id"
-				? "Berikut beberapa vendor yang tercatat di katalog Sagita. Sebutkan kategori yang Kakak butuhkan agar aku dapat menyaring pilihan dengan lebih tepat:"
-				: "Here are some vendors listed in Sagita's catalog. Share the category you need, and I'll narrow down the options:",
+				? "Berikut vendor yang relevan. Sebutkan kategori (mis. dekorasi, fotografi, MUA, catering) atau budget supaya rekomendasinya lebih pas:"
+				: "Here are relevant vendors. Share a category (decor, photo, MUA, catering) or budget so I can recommend a better fit:",
 		cards: ranked.map(({ record }) => ({
 			title: record.name,
 			description:
@@ -1318,8 +1318,8 @@ async function answerVenues(
 				? `Berikut venue di sekitar ${criteria.city} berdasarkan informasi lokasi yang tersedia. Ketersediaan tanggal dapat dikonfirmasi bersama tim Sagita:`
 				: `Here are venues around ${criteria.city}, based on the available location information. The Sagita team can confirm date availability:`
 			: locale === "id"
-				? "Berikut beberapa venue yang tercatat di katalog Sagita. Sebutkan kota yang diinginkan agar aku dapat menyaring lokasi. Ketersediaan tanggal perlu dikonfirmasi oleh tim:"
-				: "Here are some venues listed in Sagita's catalog. Share your preferred city to narrow the locations. The team will need to confirm date availability:",
+				? "Berikut venue yang relevan. Sebutkan kota/tanggal/jumlah tamu supaya aku bisa bantu lebih spesifik (ketersediaan tetap perlu konfirmasi admin):"
+				: "Here are relevant venues. Share city/date/guest count for a more specific pick (availability still needs team confirmation):",
 		cards: ranked.map(({ record }) => {
 			const slug = cleanSlugLoose(record.slug);
 			const location =
@@ -1401,15 +1401,15 @@ function weddingServiceGuidance(locale: Locale): SitaAnswer {
 	return {
 		answer:
 			locale === "id"
-				? "Untuk membahas layanan Wedding Organizer, silakan isi formulir konsultasi. Tim Sagita siap membantu memahami kebutuhan acara Kakak."
-				: "To discuss Wedding Organizer services, please complete the consultation form. The Sagita team will be happy to learn about your event needs.",
+				? "Untuk membahas rencana pernikahan, silakan isi formulir konsultasi. Tim Sagita siap mendengarkan prioritas Anda dan membantu menentukan langkah berikutnya."
+				: "To discuss your wedding plans, please complete the consultation form. The Sagita team will listen to your priorities and help you consider the next step.",
 		cards: [
 			{
 				title: locale === "id" ? "Formulir konsultasi" : "Consultation form",
 				description:
 					locale === "id"
-						? "Ceritakan kebutuhan acara dan layanan WO yang Kakak perlukan."
-						: "Tell us about your event and the Wedding Organizer services you need.",
+						? "Ceritakan rencana dan hal yang paling penting bagi Anda."
+						: "Tell us about your plans and what matters most to you.",
 				actions: [
 					{
 						label:
@@ -1753,7 +1753,7 @@ async function answerFaq(
 		offerContact,
 		confidence: usedSemantic ? 0.82 : 0.8,
 		source: {
-			label: locale === "id" ? "Lihat sumber FAQ" : "View FAQ source",
+			label: locale === "id" ? "Lihat sumber FAQ" : "View F• source",
 			href: "/faq",
 		},
 		...(offerContact

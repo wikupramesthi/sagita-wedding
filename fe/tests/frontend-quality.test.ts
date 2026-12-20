@@ -11,8 +11,10 @@ const baseLayout = read("../src/layouts/BaseLayout.astro");
 const navbar = read("../src/components/Navbar.astro");
 const blogDetail = read("../src/pages/blog/[slug].astro");
 const portfolio = read("../src/pages/portofolio.astro");
+const homePortfolio = read("../src/components/HomePortfolioSection.astro");
 const vendors = read("../src/pages/vendors.astro");
 const portfolioScript = read("../src/lib/browser/pages/portofolio.ts");
+const vendorsScript = read("../src/lib/browser/pages/vendors.ts");
 const homeScript = read("../src/lib/browser/pages/home.ts");
 const analyticsConsent = read("../src/components/AnalyticsConsent.astro");
 const exploreLinks = read("../src/components/ExploreLinks.astro");
@@ -98,6 +100,18 @@ describe("kualitas frontend", () => {
 		expect(read("../scripts/check-assets.mjs")).toContain(
 			"HERO_VIDEO_TOTAL_LIMIT",
 		);
+	});
+
+	it("foto portofolio tidak ditautkan dan daftar vendor dapat beralih tampilan", () => {
+		expect(homePortfolio).not.toMatch(/<a\b[^>]*class="sw-porto"/);
+		expect(portfolio).not.toMatch(/<a\b[^>]*class="sw-porto"/);
+		expect(portfolio).not.toContain("Buat undangan");
+		expect(portfolioScript).toContain('document.createElement("div")');
+		expect(portfolioScript).not.toContain('link.href = "/portofolio"');
+		expect(vendorsScript).toContain(
+			'grid?.classList.toggle("vendor-grid--list", listView)',
+		);
+		expect(vendorsScript).toContain('button.setAttribute("aria-pressed"');
 	});
 
 	it("spacing section memakai rhythm global yang seragam", () => {

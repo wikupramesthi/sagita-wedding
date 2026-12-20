@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Album;
+use App\Models\Banner;
 use App\Models\Testimonial;
 use App\Models\Venue;
 use App\Services\BatchVersionService;
@@ -54,6 +56,7 @@ class BatchApiTest extends TestCase
             ->assertJsonStructure([
                 'data' => [
                     'weddingContentReady',
+                    'portfolioPhotos',
                     'testimonials',
                     'venues',
                     'packages',
@@ -96,6 +99,41 @@ class BatchApiTest extends TestCase
             ->assertOk()
             ->assertJsonCount(10, 'data.testimonials')
             ->assertJsonPath('data.testimonials.9.nama', 'Pasangan 10');
+    }
+
+    public function test_home_batch_returns_active_photos_from_portfolio_albums(): void
+    {
+        $photos = collect([
+            ['uuid' => '11111111-1111-1111-1111-111111111111', 'nama' => 'Adhea', 'gambar' => 'portfolio/adhea.jpg'],
+            ['uuid' => '33333333-3333-3333-3333-333333333333', 'nama' => 'Vicky', 'gambar' => 'portfolio/vicky.jpg'],
+        ]);
+        foreach ($photos as $photo) {
+            Banner::query()->create([
+                'uuid' => $photo['uuid'],
+                'tipe' => 'foto',
+                'nama' => $photo['nama'],
+                'status' => 'active',
+                'gambar' => $photo['gambar'],
+            ]);
+        }
+        $album = Album::query()->create([
+            'uuid' => '22222222-2222-2222-2222-222222222222',
+            'nama' => 'Adhea & Vicky',
+            'status' => 'active',
+            'cover' => $photos[0]['uuid'],
+        ]);
+        $album->fotos()->attach($photos->pluck('uuid')->all());
+
+        $this->api()
+            ->getJson('/api/batch/home')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.portfolioPhotos')
+            ->assertJsonPath('data.portfolioPhotos.0.name', 'Adhea')
+            ->assertJsonPath('data.portfolioPhotos.0.albumName', 'Adhea & Vicky')
+            ->assertJsonPath(
+                'data.portfolioPhotos.0.image',
+                asset('storage/portfolio/adhea.jpg'),
+            );
     }
 
     public function test_venues_batch_returns_active_venue_directory(): void

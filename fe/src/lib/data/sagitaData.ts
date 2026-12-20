@@ -1,14 +1,14 @@
 /**
  * Data statis theme (non-CMS).
  * Konten dinamis (venue, paket, event, artikel, dst.) berasal dari backend via services/.
- * Jangan taruh konten CMS di sini � file ini hanya untuk identitas & navigasi.
+ * Jangan taruh konten CMS di sini - file ini hanya untuk identitas & navigasi.
  */
 export const sagitaData = {
 	site: {
 		name: "Sagita Wedding",
 		tagline: "Wedding Planner",
 		description:
-			"Thoughtful wedding planning, vendor coordination, and on-the-day support to help you celebrate with confidence.",
+			"Thoughtful guidance to help you plan a wedding around your priorities, with clear next steps from the first conversation.",
 		phone: "+62 813 2122 1270",
 		email: "",
 		address: "",

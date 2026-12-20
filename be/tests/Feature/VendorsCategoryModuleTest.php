@@ -58,6 +58,12 @@ class VendorsCategoryModuleTest extends TestCase
             'name' => 'Vendor',
             'email' => 'vendor@example.com',
             'password' => 'password',
+            'biografi' => 'Dekorasi dan layanan pernikahan.',
+            'facebook' => 'https://facebook.com/vendor',
+            'instagram' => 'https://instagram.com/vendor',
+            'twitter' => 'https://x.com/vendor',
+            'tiktok' => 'https://tiktok.com/@vendor',
+            'youtube' => 'https://youtube.com/@vendor',
         ]);
         $user->assignRole('vendor');
 
@@ -72,7 +78,13 @@ class VendorsCategoryModuleTest extends TestCase
             ->getJson('/api/vendors')
             ->assertOk()
             ->assertJsonPath('data.0.vendors_categories.0.uuid', $category->uuid)
-            ->assertJsonPath('data.0.vendors_categories.0.name', 'Wedding Vendor');
+            ->assertJsonPath('data.0.vendors_categories.0.name', 'Wedding Vendor')
+            ->assertJsonPath('data.0.biografi', 'Dekorasi dan layanan pernikahan.')
+            ->assertJsonPath('data.0.facebook', 'https://facebook.com/vendor')
+            ->assertJsonPath('data.0.instagram', 'https://instagram.com/vendor')
+            ->assertJsonPath('data.0.twitter', 'https://x.com/vendor')
+            ->assertJsonPath('data.0.tiktok', 'https://tiktok.com/@vendor')
+            ->assertJsonPath('data.0.youtube', 'https://youtube.com/@vendor');
     }
 
     public function test_vendors_category_migration_updates_menu_and_permissions_without_losing_role_access(): void

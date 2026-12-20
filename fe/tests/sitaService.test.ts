@@ -285,7 +285,7 @@ describe("Sita database answers", () => {
 			"id",
 		);
 
-		expect(result.answer).toContain("belum memahami pertanyaan");
+		expect(result.answer).toContain("belum menangkap maksudnya");
 		expect(result.cards).toEqual([]);
 		expect(result.offerContact).toBe(true);
 		expect(result.unanswered).toBe(true);
@@ -321,7 +321,8 @@ describe("Sita database answers", () => {
 	it("asks users to choose contact instead of opening the form for typed requests", async () => {
 		const result = await answerSitaQuestion("Hubungi admin", "id");
 
-		expect(result.answer).toContain("pilih tombol");
+		expect(result.answer).toContain("Hubungi admin");
+		expect(result.offerContact).toBe(true);
 		expect(result.suggestions).toContainEqual({
 			label: "Hubungi admin",
 			action: "contact",
@@ -371,7 +372,7 @@ describe("Sita database answers", () => {
 				],
 			},
 		]);
-		expect(result.answer).toContain("venue yang tercatat");
+		expect(result.answer).toContain("venue yang relevan");
 	});
 
 	it("offers helpful venue guidance without inventing a venue price", async () => {
@@ -636,7 +637,7 @@ describe("Sita NLU-local understanding", () => {
 			"id",
 		);
 
-		expect(result.answer).toContain("belum memahami pertanyaan");
+		expect(result.answer).toContain("belum menangkap maksudnya");
 		expect(result.confidence).toBe(0.15);
 		expect(result.unanswered).toBe(true);
 		expect(result.suggestions).toContainEqual({
@@ -1083,7 +1084,7 @@ describe("Sita routing regressions", () => {
 		const result = await answerSitaQuestion("Venue apa yang tersedia?", "id");
 
 		expect(result.clarify).toBeUndefined();
-		expect(result.answer).toContain("venue yang tercatat");
+		expect(result.answer).toContain("venue yang relevan");
 		expect(fetchSitaDateAvailabilityMock).not.toHaveBeenCalled();
 	});
 

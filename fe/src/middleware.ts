@@ -122,7 +122,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 	locals.nav = sagitaData.nav;
 	locals.languages = LANGUAGE_OPTIONS;
 	locals.contactLinks = {
-		...getAlternatingWhatsAppContact(whatsappRenderIndex++),
+		...getAlternatingWhatsAppContact(whatsappRenderIndex++, lang),
 		googleAuthUrl: siteContact.googleAuthUrl,
 		loginUrl: `${env.BACKEND_URL}/auth/login`,
 		backendBaseUrl: env.BACKEND_URL,

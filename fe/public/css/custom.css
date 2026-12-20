@@ -362,6 +362,23 @@ main:not(.consultation-shell) > section.site-section--compact {
 	color: #b92b46;
 }
 
+.package-card-grid .home-package-card {
+	min-height: 34rem;
+}
+
+.package-card-grid .home-package-body {
+	min-height: 34rem;
+}
+
+.package-card-grid .home-package-details {
+	min-height: 3.75rem;
+	align-content: flex-start;
+}
+
+.package-card-grid .home-package-price {
+	min-height: 7.25rem;
+}
+
 .package-catalog-note {
 	border-color: #e9e1df;
 }

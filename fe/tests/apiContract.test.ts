@@ -51,6 +51,7 @@ describe("API contract", () => {
 		const home = {
 			weddingContentReady: true,
 			sliderBanners: [],
+			portfolioPhotos: [],
 			testimonials: [],
 			venues: [],
 			packages: [],

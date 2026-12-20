@@ -15,15 +15,13 @@ const testimonials =
 		: [];
 const title = firstString(
 	pageCopy?.title,
-	isID
-		? "Tentang Sagita Wedding Planner | Wedding Organizer"
-		: "About Sagita Wedding Planner | Wedding Organizer",
+	isID ? "Tentang Sagita Wedding Planner" : "About Sagita Wedding Planner",
 );
 const metaDescription = firstString(
 	metaFrom(pageCopy?.excerpt),
 	isID
-		? "Kenali Sagita Wedding Planner, wedding organizer yang membantu menyusun konsep, anggaran, vendor, dan koordinasi hari pernikahan sesuai cerita Anda."
-		: "Meet Sagita Wedding Planner, a wedding organizer helping you plan your concept, budget, vendors, and wedding-day coordination around your story.",
+		? "Kenali pendekatan Sagita Wedding Planner dalam membantu pasangan merencanakan pernikahan dengan langkah yang jelas dan sesuai prioritas."
+		: "Learn how Sagita Wedding Planner helps couples shape a clear wedding plan around the details and priorities that matter to them.",
 );
 const copy = isID
 	? {
@@ -122,9 +120,9 @@ const bookingGuide = isID
 	? {
 			eyebrow: "Panduan Pemesanan",
 			title: "Yang Perlu Anda Ketahui",
-			accent: "Sebelum Booking",
+			accent: "Sebelum Memesan",
 			description:
-				"Sebelum melangkah lebih jauh bersama kami, yuk kenali terlebih dahulu informasi penting seputar pemesanan layanan. Mulai dari proses booking, ketentuan pembayaran, hingga persiapan acara, semuanya kami hadirkan agar perjalanan menuju hari bahagia Anda terasa lebih mudah, terarah, dan tanpa khawatir.",
+				"Sebelum memulai, pelajari alur pemesanan, ketentuan pembayaran, dan persiapan yang perlu dibahas. Informasi ini membantu Anda memahami langkah berikutnya dengan lebih jelas.",
 			steps: [
 				{
 					n: "01",
@@ -156,9 +154,9 @@ const bookingGuide = isID
 	: {
 			eyebrow: "Booking Guide",
 			title: "What to Know",
-			accent: "Before Booking",
+			accent: "Before You Book",
 			description:
-				"Before taking the next step with us, take a moment to review the essentials of booking our services. From the booking process and payment terms to event preparations, this guide is here to make your journey to the big day easier, clearer, and worry-free.",
+				"Before getting started, review the booking process, payment terms, and preparations to discuss. This guide helps make the next steps clear.",
 			steps: [
 				{
 					n: "01",

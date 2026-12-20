@@ -17,7 +17,9 @@
 			"!public/js",
 			"!public/css/output.css",
 			"!public/css/custom.min.css",
-			"!public/css/promo.css"
+			"!public/css/promo.css",
+			"!public/css/sita-chat.min.css",
+			"!public/css/promo.min.css"
 		]
 	},
 	"formatter": {

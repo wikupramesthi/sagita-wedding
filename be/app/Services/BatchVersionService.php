@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Album;
 use App\Models\Article;
 use App\Models\Banner;
 use App\Models\Category;
@@ -29,6 +30,7 @@ class BatchVersionService
     private const UPDATED_AT_KEY = 'batch:content-updated-at';
 
     private const WATCHED_MODELS = [
+        Album::class,
         Article::class,
         Banner::class,
         Category::class,

@@ -9,7 +9,69 @@ interface VendorCategory {
 interface VendorItem {
 	name?: string;
 	avatar?: string;
+	biografi?: string;
+	facebook?: string;
+	instagram?: string;
+	twitter?: string;
+	tiktok?: string;
+	youtube?: string;
 	vendors_categories?: VendorCategory[];
+}
+
+type VendorSocialField =
+	| "facebook"
+	| "instagram"
+	| "twitter"
+	| "tiktok"
+	| "youtube";
+
+const vendorSocialFields: {
+	key: VendorSocialField;
+	label: string;
+	icon: string;
+}[] = [
+	{
+		key: "instagram",
+		label: "Instagram",
+		icon: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".75" fill="currentColor" stroke="none"/>',
+	},
+	{
+		key: "facebook",
+		label: "Facebook",
+		icon: '<path d="M14 8h3V4h-3a5 5 0 0 0-5 5v3H6v4h3v4h4v-4h3l1-4h-4V9a1 1 0 0 1 1-1Z"/>',
+	},
+	{
+		key: "tiktok",
+		label: "TikTok",
+		icon: '<path d="M14 4v10.5a3.5 3.5 0 1 1-3-3.46V8a6.5 6.5 0 1 0 7 6.5V9.7a8 8 0 0 0 3 1V7.5A5 5 0 0 1 16 4h-2Z"/>',
+	},
+	{
+		key: "youtube",
+		label: "YouTube",
+		icon: '<rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3V9Z" fill="currentColor" stroke="none"/>',
+	},
+	{
+		key: "twitter",
+		label: "Twitter / X",
+		icon: '<path d="M5 4h4.2l9.8 16h-4.2L5 4Z"/><path d="m19 4-6.5 7M11.5 13 5 20"/>',
+	},
+];
+
+function safeSocialHref(value: unknown): string {
+	if (typeof value !== "string" || !value.trim()) return "";
+	try {
+		const url = new URL(value.trim());
+		return url.protocol === "https:" ? url.href : "";
+	} catch {
+		return "";
+	}
+}
+
+function getVendorSocials(vendor: VendorItem) {
+	return vendorSocialFields.flatMap(({ key, label, icon }) => {
+		const href = safeSocialHref(vendor[key]);
+		return href ? [{ href, label, icon }] : [];
+	});
 }
 
 const { lang, t, contactLinks } = Astro.locals;
@@ -64,7 +126,7 @@ const categoryCount = (category: string): number =>
 						{t.vendorsTitleA}
 						<span class="block">{t.vendorsTitleB}</span>
 					</h1>
-					<p class="mt-6 max-w-2xl text-base leading-relaxed text-stone-warm sm:text-lg">
+					<p class="mt-4 max-w-2xl text-base leading-relaxed text-stone-warm sm:text-lg">
 						{t.vendorsPage.description}
 					</p>
 					<a
@@ -143,39 +205,69 @@ const categoryCount = (category: string): number =>
 									{t.vendorsPage.vendorCount}
 								</p>
 							</div>
-							<div class="flex flex-wrap gap-2" role="group" aria-label={t.vendorsPage.filterLabel}>
-								<button
-									type="button"
-									class="vendor-filter inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-sage-800 px-4 py-2 text-xs font-semibold text-white shadow-sm ring-1 ring-sage-800 transition-colors"
-									data-category=""
-									aria-pressed="true"
-								>
-									{t.vendorsPage.allVendors}
-									<span class="grid h-5 min-w-5 place-items-center rounded-full bg-white/20 px-1 text-[10px]" style="background-color:rgba(255,255,255,.2)">
-										{vendorList.length}
-									</span>
-								</button>
-								{
-									vendorCategories.map((category) => (
-										<button
-											type="button"
-											class="vendor-filter inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-sage-800 shadow-sm ring-1 ring-sand-200 transition-colors hover:bg-sand-100"
-											data-category={category}
-											aria-pressed="false"
-										>
-											{category}
-											<span class="grid h-5 min-w-5 place-items-center rounded-full bg-sand-100 px-1 text-[10px] text-sage-800">
-												{categoryCount(category)}
-											</span>
-										</button>
-									))
-								}
+							<div class="vendor-toolbar-controls flex flex-wrap items-start gap-2">
+								<div class="vendor-category-filters flex min-w-0 flex-1 flex-wrap gap-2" role="group" aria-label={t.vendorsPage.filterLabel}>
+									<button
+										type="button"
+										class="vendor-filter inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-sage-800 px-4 py-2 text-xs font-semibold text-white shadow-sm ring-1 ring-sage-800 transition-colors"
+										data-category=""
+										aria-pressed="true"
+									>
+										{t.vendorsPage.allVendors}
+										<span class="grid h-5 min-w-5 place-items-center rounded-full bg-white/20 px-1 text-[10px]" style="background-color:rgba(255,255,255,.2)">
+											{vendorList.length}
+										</span>
+									</button>
+									{
+										vendorCategories.map((category) => (
+											<button
+												type="button"
+												class="vendor-filter inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-sage-800 shadow-sm ring-1 ring-sand-200 transition-colors hover:bg-sand-100"
+												data-category={category}
+												aria-pressed="false"
+											>
+												{category}
+												<span class="grid h-5 min-w-5 place-items-center rounded-full bg-sand-100 px-1 text-[10px] text-sage-800">
+													{categoryCount(category)}
+												</span>
+											</button>
+										))
+									}
+								</div>
+								<div class="vendor-view-toggle inline-flex shrink-0 items-center gap-1 rounded-full border border-sand-200 bg-white p-1" role="group" aria-label={t.vendorsPage.viewLabel}>
+									<button
+										type="button"
+										class="vendor-view inline-flex min-h-9 items-center gap-2 rounded-full bg-sage-800 px-3 py-2 text-xs font-semibold text-white transition-colors"
+										data-vendor-view="grid"
+										aria-pressed="true"
+									>
+										<svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4">
+											<path d="M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h5v5h-5z" />
+										</svg>
+										{t.vendorsPage.gridView}
+									</button>
+									<button
+										type="button"
+										class="vendor-view inline-flex min-h-9 items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold text-sage-800 transition-colors hover:bg-sand-100"
+										data-vendor-view="list"
+										aria-pressed="false"
+									>
+										<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" class="h-4 w-4">
+											<path d="M4 5h.01M8 5h8M4 10h.01M8 10h8M4 15h.01M8 15h8" />
+										</svg>
+										{t.vendorsPage.listView}
+									</button>
+								</div>
 							</div>
 						</div>
 
 						<div id="vendorGrid" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
 							{
-								vendorList.map((v) => (
+								vendorList.map((v) => {
+									const socials = getVendorSocials(v);
+									const description =
+										v.biografi?.trim() || t.vendorsPage.cardDescription;
+									return (
 									<article
 										class="group flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-sand-200/80 bg-white shadow-[0_8px_30px_rgba(64,58,52,0.06)] transition duration-300 hover:-translate-y-1 hover:border-sand-300 hover:shadow-[0_18px_48px_rgba(64,58,52,0.12)]"
 										data-vendor-card
@@ -185,7 +277,7 @@ const categoryCount = (category: string): number =>
 												.filter(Boolean),
 										)}
 									>
-										<div class="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#f1e9dd] via-[#faf7f1] to-[#e4d8c8]">
+										<div data-vendor-image class="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#f1e9dd] via-[#faf7f1] to-[#e4d8c8]">
 											<div aria-hidden="true" class="absolute -right-10 -top-14 h-52 w-52 rounded-full border border-white/70"></div>
 											<div aria-hidden="true" class="absolute -right-2 -top-6 h-36 w-36 rounded-full border border-white/70"></div>
 											<div class="absolute inset-0 grid place-items-center">
@@ -219,29 +311,86 @@ const categoryCount = (category: string): number =>
 											)}
 										</div>
 
-										<div class="flex flex-1 flex-col p-5 sm:p-6">
-											<h2 class="font-display text-2xl font-semibold leading-snug text-[#403a34] sm:text-[1.7rem]">
+										<div data-vendor-content class="flex flex-1 flex-col p-5 sm:p-6">
+											<h2 class="line-clamp-2 min-h-[2.5rem] font-display text-2xl font-semibold leading-snug text-[#403a34] sm:text-[1.7rem]">
 												{v.name}
 											</h2>
 
-											<p class="mt-3 min-h-[4.5rem] text-sm leading-relaxed text-stone-warm">
-												{t.vendorsPage.cardDescription}
-											</p>
+											<details class="vendor-description group mt-2">
+												<summary class="list-none cursor-pointer text-sm leading-relaxed text-stone-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-700 focus-visible:ring-offset-2">
+													<span class="vendor-description__preview line-clamp-2 whitespace-pre-line">
+														{description}
+													</span>
+													<span class="mt-4 flex items-center justify-between border-t border-sand-200 pt-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#89745f]">
+														<span class="vendor-description__show">
+															{t.vendorsPage.showDetails}
+														</span>
+														<span class="vendor-description__hide">
+															{t.vendorsPage.hideDetails}
+														</span>
+														<svg
+															xmlns="http://www.w3.org/2000/svg"
+															viewBox="0 0 20 20"
+															fill="currentColor"
+															aria-hidden="true"
+															class="vendor-description__icon h-4 w-4 transition-transform"
+														>
+															<path
+																fill-rule="evenodd"
+																d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z"
+																clip-rule="evenodd"
+															/>
+														</svg>
+													</span>
+												</summary>
+												<p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-stone-warm">
+													{description}
+												</p>
+											</details>
 
-											<div class="mt-auto flex items-center justify-between gap-3 border-t border-sand-200 pt-4">
-												<span class="inline-flex shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#89745f]">
-													<span class="h-1.5 w-1.5 rounded-full bg-[#b79f80]"></span>
-													{t.vendorsPage.vendorLabel}
-												</span>
+											<div class="mt-4 min-h-9">
+												{socials.length > 0 && (
+													<div
+														role="group"
+														aria-label={`${t.vendorsPage.socialLinksLabel}: ${v.name || ""}`}
+														class="flex flex-wrap gap-2"
+													>
+														{socials.map((social) => (
+															<a
+																href={social.href}
+																target="_blank"
+																rel="noopener noreferrer"
+																aria-label={`${social.label} ${v.name || ""}`}
+																class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-sand-200 bg-sand-50 text-sage-800 transition hover:border-sand-300 hover:bg-sand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-700 focus-visible:ring-offset-2"
+															>
+																<svg
+																	xmlns="http://www.w3.org/2000/svg"
+																	viewBox="0 0 24 24"
+																	fill="none"
+																	stroke="currentColor"
+																	stroke-width="1.8"
+																	stroke-linecap="round"
+																	stroke-linejoin="round"
+																	aria-hidden="true"
+																	class="h-4 w-4"
+																	set:html={social.icon}
+																/>
+															</a>
+														))}
+													</div>
+												)}
+												</div>
 
+											<div class="mt-auto pt-4">
+												<div aria-hidden="true" class="mx-auto mb-4 h-px w-12 rounded-full bg-sand-200"></div>
 												<a
 													href={`https://wa.me/${contactLinks.whatsappNumber}?text=${encodeURIComponent(
 														t.vendorsPage.vendorMessage.replace("{vendor}", v.name || ""),
 													)}`}
 													target="_blank"
 													rel="noopener noreferrer"
-													class="vendor-detail-cta inline-flex min-h-10 shrink-0 items-center gap-2 text-xs font-semibold"
-													style="background-color:var(--color-sage-700);color:#fff;border-radius:9999px;padding:0.625rem 1rem;text-decoration:none;box-shadow:0 4px 12px rgba(44,64,53,.16)"
+													class="vendor-detail-cta inline-flex min-h-11 w-full items-center justify-center gap-2 text-sm font-semibold"
+													style="background-color:var(--color-sage-700);color:#fff;border-radius:9999px;padding:0.75rem 1.25rem;text-decoration:none;box-shadow:0 4px 12px rgba(44,64,53,.16)"
 												>
 													{t.vendorsPage.cardCta}
 													<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="h-4 w-4">
@@ -251,7 +400,8 @@ const categoryCount = (category: string): number =>
 											</div>
 										</div>
 									</article>
-								))
+									);
+								})
 							}
 						</div>
 
@@ -335,6 +485,62 @@ const categoryCount = (category: string): number =>
 		</section>
 	</main>
 </BaseLayout>
+
+<style>
+	.vendor-grid--list {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.vendor-grid--list > [data-vendor-card] {
+		flex-direction: row;
+	}
+
+	.vendor-grid--list > [data-vendor-card] > [data-vendor-image] {
+		width: clamp(6.5rem, 24%, 15rem);
+		flex: 0 0 clamp(6.5rem, 24%, 15rem);
+		aspect-ratio: 1;
+	}
+
+	.vendor-grid--list > [data-vendor-card] > [data-vendor-content] {
+		min-width: 0;
+		flex: 1;
+	}
+
+	@media (max-width: 640px) {
+		.vendor-toolbar-controls {
+			flex-direction: column;
+			align-items: stretch;
+		}
+
+		.vendor-category-filters {
+			width: 100%;
+			flex: none;
+		}
+
+		.vendor-view-toggle {
+			align-self: flex-end;
+		}
+
+		.vendor-grid--list > [data-vendor-card] > [data-vendor-image] {
+			width: clamp(6rem, 30%, 8rem);
+			flex-basis: clamp(6rem, 30%, 8rem);
+		}
+
+		.vendor-grid--list > [data-vendor-card] > [data-vendor-content] {
+			padding: 1rem;
+		}
+	}
+
+	.vendor-description[open] .vendor-description__preview,
+	.vendor-description[open] .vendor-description__show,
+	.vendor-description:not([open]) .vendor-description__hide {
+		display: none;
+	}
+
+	.vendor-description[open] .vendor-description__icon {
+		transform: rotate(180deg);
+	}
+</style>
 
 <script>
 	import "../lib/browser/pages/vendors";

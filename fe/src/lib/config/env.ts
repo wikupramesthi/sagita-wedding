@@ -72,15 +72,18 @@ export const env = {
 	HTML_MINIFY: optional("HTML_MINIFY", "1"),
 };
 
-const WHATSAPP_MESSAGE = `Halo Sagita Wedding Planner 👋
+const WHATSAPP_MESSAGES = {
+	id: `Halo Sagita Wedding Planner,
 
-Saya mendapatkan informasi mengenai Sagita Wedding Planner melalui website dan tertarik untuk mengetahui lebih lanjut tentang layanan Wedding Organizer yang ditawarkan.
+Saya ingin berkonsultasi tentang rencana pernikahan dan mengetahui langkah yang sesuai untuk memulainya.
 
-Saya ingin berkonsultasi mengenai rencana pernikahan saya, termasuk pilihan paket, layanan, dan estimasi biayanya.
+Terima kasih.`,
+	en: `Hello Sagita Wedding Planner,
 
-Apakah saya bisa mendapatkan informasi lebih lanjut?
+I’d like to discuss my wedding plans and learn about a suitable next step.
 
-Terima kasih 😊`;
+Thank you.`,
+};
 
 function toInternationalWhatsappNumber(value: string): string {
 	const digits = value.replace(/\D/g, "");
@@ -89,9 +92,12 @@ function toInternationalWhatsappNumber(value: string): string {
 	return digits;
 }
 
-export function createWhatsAppContact(number: string) {
+export function createWhatsAppContact(
+	number: string,
+	locale: keyof typeof WHATSAPP_MESSAGES = "id",
+) {
 	const whatsappNumber = toInternationalWhatsappNumber(number);
-	const encodedMessage = encodeURIComponent(WHATSAPP_MESSAGE);
+	const encodedMessage = encodeURIComponent(WHATSAPP_MESSAGES[locale]);
 	return {
 		whatsappNumber,
 		whatsappLink:
@@ -110,11 +116,17 @@ export const whatsappNumbers = [
 	),
 ];
 
-export function getAlternatingWhatsAppContact(index: number) {
+export function getAlternatingWhatsAppContact(
+	index: number,
+	locale: keyof typeof WHATSAPP_MESSAGES = "id",
+) {
 	if (whatsappNumbers.length === 0) {
-		return createWhatsAppContact(env.WHATSAPP_NUMBER);
+		return createWhatsAppContact(env.WHATSAPP_NUMBER, locale);
 	}
-	return createWhatsAppContact(whatsappNumbers[index % whatsappNumbers.length]);
+	return createWhatsAppContact(
+		whatsappNumbers[index % whatsappNumbers.length],
+		locale,
+	);
 }
 
 export const siteContact = {

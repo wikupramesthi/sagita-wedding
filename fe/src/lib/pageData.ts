@@ -1,5 +1,5 @@
 import { getPageBatch } from "./services/batchService.js";
-import type { BannerItem, CmsPage } from "./types/index.js";
+import type { BannerItem, CmsPage, PortfolioPhotoItem } from "./types/index.js";
 import { sanitizeRichHtml } from "./utils/sanitize.js";
 
 export interface HomeArticle {
@@ -276,4 +276,32 @@ export function getHomeSliderBanners(value: unknown): BannerItem[] {
 			);
 		})
 		.slice(0, 5);
+}
+
+export function getHomePortfolioPhotos(value: unknown): PortfolioPhotoItem[] {
+	if (!Array.isArray(value)) return [];
+	return value
+		.flatMap((item): PortfolioPhotoItem[] => {
+			if (!item || typeof item !== "object") return [];
+			const photo = item as Record<string, unknown>;
+			if (typeof photo.name !== "string" || typeof photo.image !== "string") {
+				return [];
+			}
+			if (
+				!/^(https?:\/\/|\/(?!\/))/i.test(photo.image) ||
+				!/[^/]/.test(photo.image)
+			) {
+				return [];
+			}
+			return [
+				{
+					uuid: typeof photo.uuid === "string" ? photo.uuid : undefined,
+					name: photo.name,
+					albumName:
+						typeof photo.albumName === "string" ? photo.albumName : undefined,
+					image: photo.image,
+				},
+			];
+		})
+		.slice(0, 30);
 }

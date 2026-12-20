@@ -32,7 +32,7 @@ const faqPageEn = {
 	titleA: "Your wedding,",
 	titleB: "thoughtfully planned",
 	heroDesc:
-		"Find clear answers about our planning process, services, payment options, vendor coordination, and wedding-day support.",
+		"Find clear answers about wedding planning, package options, payment terms, and the next steps toward your celebration.",
 	searchLabel: "Search FAQs",
 	searchPh: "Enter a question, keyword, or topic...",
 	topicsLabel: "Browse by category",
@@ -50,21 +50,26 @@ const vendorsPageEn = {
 	titleA: "The right people",
 	titleB: "for your day",
 	description:
-		"Discover wedding vendors and services for your celebration. Share what you’re looking for, and our team can help you explore the options.",
+		"Browse wedding vendors by category and explore options to discuss as you plan your celebration.",
 	consultationCta: "Discuss your plans",
 	directoryEyebrow: "THE PEOPLE BEHIND YOUR CELEBRATION",
 	directoryTitle: "Explore our vendor directory",
 	directoryDescription:
-		"Browse vendors by category and find services to discuss with our planning team.",
+		"Browse vendors by category and note the services you may want to discuss during a consultation.",
 	visualTitle: "The right people, thoughtfully brought together",
 	visualDescription:
-		"Every celebration is personal. Explore services that suit the day you have in mind.",
+		"Every celebration is personal. Explore available vendors as you shape your wedding plans.",
 	filterLabel: "Browse by category",
 	allVendors: "All categories",
+	viewLabel: "Vendor layout",
+	gridView: "Grid",
+	listView: "List",
 	vendorCount: "vendors",
 	vendorLabel: "Vendor",
-	cardDescription:
-		"Ask our team about this vendor and how their services might fit your plans.",
+	cardDescription: "Vendor biography is not available yet.",
+	showDetails: "Show details",
+	hideDetails: "Hide details",
+	socialLinksLabel: "Vendor social media",
 	cardCta: "Ask about this vendor",
 	vendorMessage:
 		"Hello Sagita Wedding Planner, I’d love to learn more about {vendor} and how their services could support my wedding plans.",
@@ -287,7 +292,7 @@ const rawTranslations = {
 		heroLine1: "A meaningful day,",
 		heroLine2: "thoughtfully brought to life.",
 		heroSub:
-			"From concept to celebration, we prepare every detail to reflect your story and dreams.",
+			"Thoughtful wedding planning, shaped around your priorities and the moments you want to share.",
 		heroBookClass: "Book Your First Class",
 		heroSliderControls: "Hero image controls",
 		heroSlidePrevious: "Previous slide",
@@ -343,9 +348,9 @@ const rawTranslations = {
 
 		venuesEyebrow: "A PLACE FOR YOUR STORY",
 		venuesTitle: "Find a venue",
-		venuesTitleItalic: "to call yours",
+		venuesTitleItalic: "that feels like yours",
 		venuesDescription:
-			"Explore wedding venues selected to make your celebration feel unmistakably yours.",
+			"Explore wedding venues and compare their locations, settings, and details as you plan your celebration.",
 		venuesLoading: "Loading selected venues...",
 		venueSearchLabel: "Find your setting",
 		venueSearchPlaceholder: "Search by venue name or location",
@@ -534,11 +539,11 @@ const rawTranslations = {
 		vendorsTitleA: "The right people",
 		vendorsTitleB: "for your day",
 		vendorsDesc:
-			"Explore wedding vendors and services to help bring your celebration together.",
-		eventsTitleA: "Something New",
-		eventsTitleB: "Awaits You",
+			"Browse wedding vendors by category and explore options to discuss as you plan your celebration.",
+		eventsTitleA: "Wedding Planning",
+		eventsTitleB: "Events & Updates",
 		eventsDesc:
-			"Explore our upcoming events and workshops. Find new ways to learn, move, connect, and enjoy meaningful moments together.",
+			"Browse upcoming events and updates from Sagita, with ideas and guidance for planning your celebration.",
 		eventsHeading: "Events & Workshops",
 		eventsCount: "event available",
 		eventsSearchPlaceholder: "Search events, workshops, or classes...",
@@ -550,11 +555,11 @@ const rawTranslations = {
 		packagesTitleA: "Wedding",
 		packagesTitleB: "Packages",
 		packagesDesc:
-			"Choose a wedding package that fits your celebration, style, and priorities. Explore planning packages designed to make your special day seamless and unforgettable.",
+			"Compare wedding packages, inclusions, and pricing, then discuss which option fits your plans during a consultation.",
 		blogTitleA: "Tips &",
 		blogTitleB: "Inspiration",
 		blogDesc:
-			"Thoughtful wedding planning tips, venue and vendor inspiration, and honest stories to help you shape a celebration that feels entirely yours.",
+			"Find practical wedding planning guidance and inspiration for shaping a celebration that reflects what matters to you.",
 		blogCopyLink: "Copy link",
 		blogBack: "Back to blog",
 		blogShareNative: "Share",
@@ -681,13 +686,13 @@ const rawTranslations = {
 		footerGetInTouch: "Get in Touch",
 		footerCommunity: "Our Partners",
 		footerConsultation: "Start a consultation",
-		homeHeroTitle: "A special day for a story that lasts forever",
+		homeHeroTitle: "Plan a wedding that reflects your story",
 		siteTagline: "Wedding Planner",
 		siteDesc:
-			"Thoughtful wedding planning, trusted vendor coordination, and attentive support on the day—so you can be fully present for your celebration.",
+			"Considered guidance for planning a wedding that reflects your priorities, with clear next steps from the first conversation.",
 		ctaHelpTitle: "Not sure where to begin?",
 		ctaHelpDesc:
-			"Tell Sagita Wedding Planner a little about your celebration. We’ll listen and help you work out a next step that feels right.",
+			"Share what matters to you. Sagita Wedding Planner will help you explore your plans and decide on a thoughtful next step.",
 		ctaHelpBtn: "Talk with our team →",
 		whatsappAdmin: "Chat with Sagita Wedding Planner on WhatsApp",
 		copyright: "All rights reserved.",
@@ -805,7 +810,7 @@ const rawTranslations = {
 		heroLine1: "Hari istimewa,",
 		heroLine2: "dirancang dengan penuh makna.",
 		heroSub:
-			"Kami percaya bahwa setiap kisah cinta memiliki cerita yang istimewa. Bersama kami, wujudkan pernikahan impian dengan perencanaan matang, elegan, dan perhatian pada setiap detail.",
+			"Kami membantu menyusun rencana pernikahan sesuai cerita, prioritas, dan hal-hal yang paling berarti bagi Anda.",
 		heroBookClass: "Pesan Kelas Pertamamu",
 		heroSliderControls: "Kontrol gambar utama",
 		heroSlidePrevious: "Slide sebelumnya",
@@ -849,7 +854,7 @@ const rawTranslations = {
 			},
 			{
 				task: "Konfirmasi susunan acara",
-				description: "Selaraskan alur acara bersama tim wedding organizer.",
+				description: "Selaraskan alur acara bersama tim wedding planner.",
 				done: false,
 			},
 			{
@@ -862,9 +867,9 @@ const rawTranslations = {
 
 		venuesEyebrow: "VENUE PILIHAN UNTUK PERAYAAN ANDA",
 		venuesTitle: "Pilihan Venue",
-		venuesTitleItalic: "untuk Anda",
+		venuesTitleItalic: "yang sesuai rencana",
 		venuesDescription:
-			"Jelajahi pilihan venue pernikahan yang dapat menjadikan perayaan Anda terasa istimewa.",
+			"Jelajahi venue pernikahan dan bandingkan lokasi, suasana, serta detailnya untuk membantu menyusun rencana perayaan Anda.",
 		venuesLoading: "Memuat venue pilihan...",
 		venueSearchLabel: "Temukan tempat pilihan",
 		venueSearchPlaceholder: "Cari berdasarkan nama venue atau lokasi",
@@ -1054,11 +1059,11 @@ const rawTranslations = {
 		vendorsTitleA: "Temukan Vendor",
 		vendorsTitleB: "untuk Hari Istimewa",
 		vendorsDesc:
-			"Jelajahi vendor dan layanan pernikahan untuk membantu mewujudkan perayaan Anda.",
-		eventsTitleA: "Sesuatu yang Baru",
-		eventsTitleB: "Menantimu",
+			"Jelajahi vendor pernikahan berdasarkan kategori dan pertimbangkan pilihan yang sesuai dengan rencana perayaan Anda.",
+		eventsTitleA: "Acara & Informasi",
+		eventsTitleB: "Seputar Pernikahan",
 		eventsDesc:
-			"Jelajahi acara dan workshop mendatang kami. Temukan cara baru untuk belajar, bergerak, terhubung, dan menikmati momen bermakna bersama.",
+			"Temukan acara dan informasi dari Sagita yang dapat memberi inspirasi serta panduan dalam merencanakan pernikahan.",
 		eventsHeading: "Acara & Workshop",
 		eventsCount: "acara tersedia",
 		eventsSearchPlaceholder: "Cari acara, workshop, atau kelas...",
@@ -1070,11 +1075,11 @@ const rawTranslations = {
 		packagesTitleA: "Paket",
 		packagesTitleB: "Pernikahan",
 		packagesDesc:
-			"Pilih paket pernikahan yang sesuai dengan perayaan, gaya, dan prioritas Anda. Jelajahi paket perencanaan yang dirancang untuk membuat hari istimewa Anda berjalan lancar dan tak terlupakan.",
+			"Bandingkan paket pernikahan, cakupan layanan, dan harga. Konsultasikan pilihan yang sesuai dengan rencana Anda bersama tim Sagita.",
 		blogTitleA: "Tips &",
 		blogTitleB: "Inspirasi",
 		blogDesc:
-			"Tips perencanaan pernikahan, inspirasi venue dan vendor, serta cerita jujur untuk membantu Anda mewujudkan perayaan yang terasa sepenuhnya milik Anda.",
+			"Temukan panduan praktis dan inspirasi perencanaan pernikahan untuk menyusun perayaan yang mencerminkan hal-hal penting bagi Anda.",
 		blogCopyLink: "Salin tautan",
 		blogBack: "Kembali ke blog",
 		blogShareNative: "Bagikan",
@@ -1202,13 +1207,13 @@ const rawTranslations = {
 		footerGetInTouch: "Hubungi Kami",
 		footerCommunity: "Mitra Kami",
 		footerConsultation: "Mulai konsultasi",
-		homeHeroTitle: "Sebuah hari istimewa untuk kisah selamanya",
-		siteTagline: "Wedding Organizer & Paket Pernikahan",
+		homeHeroTitle: "Rencanakan pernikahan sesuai cerita Anda",
+		siteTagline: "Wedding Planner",
 		siteDesc:
-			"Perencanaan pernikahan yang penuh perhatian, koordinasi vendor tepercaya, dan pendampingan pada hari acara—agar Anda dapat hadir sepenuhnya di setiap momen.",
-		ctaHelpTitle: "Belum yakin harus mulai dari mana?",
+			"Pendampingan untuk merencanakan pernikahan sesuai prioritas Anda, dengan langkah yang jelas sejak percakapan pertama.",
+		ctaHelpTitle: "Mulai dari rencana Anda",
 		ctaHelpDesc:
-			"Ceritakan sedikit tentang perayaan yang Anda impikan kepada tim Sagita Wedding Planner. Kami siap mendengarkan dan membantu menentukan langkah berikutnya.",
+			"Ceritakan hal yang paling penting bagi Anda. Tim Sagita Wedding Planner siap membantu meninjau rencana dan menentukan langkah berikutnya.",
 		ctaHelpBtn: "Bicarakan dengan tim kami →",
 		whatsappAdmin: "Chat dengan Sagita Wedding Planner melalui WhatsApp",
 		copyright: "Hak cipta dilindungi.",
@@ -1246,7 +1251,7 @@ const rawTranslations = {
 			titleA: "Pernikahan Anda,",
 			titleB: "direncanakan sepenuh hati",
 			heroDesc:
-				"Temukan jawaban tentang proses perencanaan, layanan dan pembayaran, koordinasi vendor, serta pendampingan pada hari pernikahan.",
+				"Temukan jawaban tentang perencanaan pernikahan, pilihan paket, ketentuan pembayaran, dan langkah berikutnya menuju hari istimewa Anda.",
 			searchLabel: "Cari pertanyaan umum",
 			searchPh: "Masukkan pertanyaan, kata kunci, atau topik...",
 			topicsLabel: "Jelajahi berdasarkan kategori",
@@ -1263,21 +1268,26 @@ const rawTranslations = {
 			titleA: "Temukan Vendor",
 			titleB: "untuk Hari Istimewa",
 			description:
-				"Temukan vendor dan layanan untuk perayaan Anda. Ceritakan kebutuhan Anda, dan tim kami siap membantu menjajaki pilihan yang tersedia.",
+				"Jelajahi vendor pernikahan berdasarkan kategori dan pertimbangkan pilihan yang ingin Anda diskusikan saat konsultasi.",
 			consultationCta: "Diskusikan rencana Anda",
 			directoryEyebrow: "VENDOR PILIHAN UNTUK HARI ISTIMEWA",
 			directoryTitle: "Jelajahi direktori vendor",
 			directoryDescription:
-				"Telusuri vendor berdasarkan kategori dan temukan layanan yang ingin Anda diskusikan bersama tim perencana kami.",
+				"Telusuri vendor berdasarkan kategori dan catat layanan yang ingin Anda bahas dalam konsultasi perencanaan.",
 			visualTitle: "Vendor yang tepat, disatukan dengan cermat",
 			visualDescription:
-				"Setiap perayaan memiliki cerita tersendiri. Temukan layanan yang selaras dengan hari yang Anda bayangkan.",
+				"Setiap perayaan memiliki cerita tersendiri. Jelajahi vendor yang tersedia sebagai bagian dari rencana pernikahan Anda.",
 			filterLabel: "Jelajahi berdasarkan kategori",
 			allVendors: "Semua kategori",
+			viewLabel: "Tampilan vendor",
+			gridView: "Grid",
+			listView: "Daftar",
 			vendorCount: "vendor",
 			vendorLabel: "Vendor",
-			cardDescription:
-				"Tanyakan kepada tim kami tentang vendor ini dan kesesuaian layanannya dengan rencana Anda.",
+			cardDescription: "Biografi vendor belum tersedia.",
+			showDetails: "Lihat selengkapnya",
+			hideDetails: "Tutup detail",
+			socialLinksLabel: "Media sosial vendor",
 			cardCta: "Tanya tentang vendor ini",
 			vendorMessage:
 				"Halo Sagita Wedding Planner, saya ingin mengetahui layanan {vendor} dan apakah layanan tersebut sesuai dengan rencana pernikahan saya.",

@@ -160,6 +160,13 @@ export interface BannerItem {
 	posisi?: string;
 }
 
+export interface PortfolioPhotoItem {
+	uuid?: string;
+	name: string;
+	albumName?: string;
+	image: string;
+}
+
 /** Halaman CMS (konten statis yang dikelola via backend). */
 export interface CmsPage {
 	slug?: string;

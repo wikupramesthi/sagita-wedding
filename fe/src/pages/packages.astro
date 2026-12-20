@@ -81,42 +81,42 @@ const featureLabel = (feature: unknown) =>
 const steps = [
 	[
 		"01",
-		txt("Ceritakan rencanamu", "Tell us your plan"),
+		txt("Ceritakan rencana Anda", "Tell us about your plans"),
 		txt(
-			"Tanggal, lokasi, dan perkiraan tamu jadi patokan awal.",
-			"Date, venue, and guest count set the starting point.",
+			"Mulai dengan gambaran tanggal, lokasi, dan jumlah tamu yang Anda rencanakan.",
+			"Start with an estimated date, location, and guest count.",
 		),
 	],
 	[
 		"02",
-		txt("Pilih paket", "Pick a package"),
+		txt("Pelajari pilihan paket", "Explore the packages"),
 		txt(
-			"Bandingkan harga dan fitur, lalu pilih yang paling pas.",
-			"Compare prices and features, then choose your fit.",
+			"Pelajari cakupan dan harga setiap paket sebelum menentukan pilihan.",
+			"Review each package’s inclusions and pricing before deciding.",
 		),
 	],
 	[
 		"03",
-		txt("Konsultasi detail", "Refine the details"),
+		txt("Diskusikan kebutuhan", "Discuss your needs"),
 		txt(
-			"Tim membantu menyesuaikan opsi dan kebutuhan acaramu.",
-			"Our team helps tailor options to your celebration.",
+			"Bahas prioritas dan pertanyaan Anda bersama tim Sagita.",
+			"Talk through your priorities and questions with the Sagita team.",
 		),
 	],
 	[
 		"04",
-		txt("Siap hari H", "Enjoy your day"),
+		txt("Susun langkah berikutnya", "Plan the next steps"),
 		txt(
-			"Semua detail tertata supaya kamu bisa fokus menikmati acara.",
-			"Every detail is set so you can enjoy the day.",
+			"Setelah rencana dibahas, tentukan langkah persiapan yang sesuai.",
+			"Once your plans are discussed, decide on the next steps that suit you.",
 		),
 	],
 ];
 const stepLabels = [
 	txt("MULAI DARI RENCANA", "START WITH A PLAN"),
-	txt("PILIH YANG SESUAI", "FIND YOUR FIT"),
-	txt("RAPIKAN DETAIL", "REFINE THE DETAILS"),
-	txt("NIKMATI HARI BAHAGIA", "ENJOY YOUR DAY"),
+	txt("PELAJARI PILIHAN", "EXPLORE YOUR OPTIONS"),
+	txt("DISKUSIKAN RENCANA", "DISCUSS YOUR PLANS"),
+	txt("TENTUKAN LANGKAH", "DECIDE YOUR NEXT STEPS"),
 ];
 const stepIcons = ["chat", "search", "check", "spark"];
 const packageGuidanceItems = [
@@ -132,7 +132,7 @@ const packageGuidanceItems = [
 		icon: "clock",
 		title: txt("Durasi layanan", "Service duration"),
 		description: txt(
-			"Durasi menyesuaikan paket dan opsi yang kamu ambil.",
+			"Durasi mengikuti paket dan opsi yang Anda pilih.",
 			"Duration follows the package and options you select.",
 		),
 	},
@@ -148,7 +148,7 @@ const packageGuidanceItems = [
 		icon: "spark",
 		title: txt("Perubahan paket", "Package changes"),
 		description: txt(
-			"Kamu bisa mendiskusikan penyesuaian sebelum memesan.",
+			"Diskusikan penyesuaian sebelum melakukan pemesanan.",
 			"You can discuss adjustments before placing an order.",
 		),
 	},
@@ -160,8 +160,8 @@ const packageGuidanceItems = [
 		? "Paket Pernikahan | Sagita Wedding Planner"
 		: "Wedding Planning Packages | Sagita Wedding Planner"}
 	metaDescription={isID
-		? "Jelajahi paket pernikahan Sagita Wedding Planner dan temukan layanan yang sesuai dengan rencana, kebutuhan, dan hari istimewa Anda."
-		: "Explore Sagita Wedding Planner packages and find wedding planning services that fit your plans, priorities, and celebration."}
+		? "Bandingkan paket pernikahan Sagita Wedding Planner, pelajari cakupannya, lalu konsultasikan pilihan yang sesuai dengan rencana Anda."
+		: "Compare Sagita Wedding Planner packages, review their inclusions, and discuss which option fits your plans in a consultation."}
 	heroNav={true}
 >
 	<style>
@@ -352,59 +352,41 @@ const packageGuidanceItems = [
 				items.length > 0 ? (
 					<div
 						class:list={[
-							"package-card-grid grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 xl:gap-6",
-							items.length >= 4 ? "xl:grid-cols-4" : items.length === 3 ? "xl:grid-cols-3" : items.length === 2 ? "xl:grid-cols-2" : "mx-auto max-w-md xl:grid-cols-1",
+							"package-card-grid grid grid-cols-1 items-stretch gap-5 md:grid-cols-3 md:gap-6 lg:gap-7",
 						]}
 					>
-						{displayItems.map((pkg: any) => {
+						{displayItems.map((pkg: any, index: number) => {
 							const options = Array.isArray(pkg.options) ? pkg.options : [];
 							const features = Array.isArray(pkg.features) ? pkg.features : [];
 							const addons = Array.isArray(pkg.addons) ? pkg.addons : [];
 							const isPopular = isPopularPackage(pkg);
-							const hasCover = typeof pkg.cover_url === "string" && pkg.cover_url.length > 0;
+							const isFeatured = isPopular || index === Math.floor(displayItems.length / 2);
 							const pricedOptions = options
 								.map((option: any) => ({
 									...option,
 									finalPriceValue: Number(option.final_price ?? option.price ?? 0),
-									normalPriceValue: Number(option.price ?? 0),
 								}))
 								.filter((option: any) => option.finalPriceValue > 0)
 								.sort((a: any, b: any) => a.finalPriceValue - b.finalPriceValue);
 							const startingOption = pricedOptions[0] || null;
-							const discountPercent =
-								startingOption && startingOption.normalPriceValue > startingOption.finalPriceValue
-									? Math.round(
-											((startingOption.normalPriceValue - startingOption.finalPriceValue) /
-												startingOption.normalPriceValue) *
-												100,
-										)
-									: 0;
-							const visibleFeatures = features.slice(0, 5);
-							const extraFeatures = features.slice(5);
 
 							return (
 								<article
 									class:list={[
-										"package-price-card group relative flex h-full min-w-0 flex-col overflow-visible rounded-[24px] border text-sage-900 transition duration-300 hover:-translate-y-1",
-										isPopular ? "package-price-card--featured" : "",
+										"package-price-card home-package-card relative flex h-full min-w-0 flex-col overflow-visible rounded-[24px] border text-sage-900 transition duration-300",
+										isFeatured ? "package-price-card--featured" : "",
 									]}
 								>
-									{isPopular && (
-										<span class="package-price-card__badge absolute -top-3 left-1/2 z-20 inline-flex -translate-x-1/2 items-center whitespace-nowrap rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
+									{isFeatured && (
+										<span class="package-price-card__badge home-package-badge absolute left-1/2 top-[-13px] z-20 inline-flex -translate-x-1/2 items-center whitespace-nowrap rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
 											{txt("Rekomendasi", "Recommended")}
 										</span>
 									)}
 
-									{hasCover && (
-										<div class="package-price-card__cover relative h-36 w-full overflow-hidden rounded-t-[23px]">
-											<img src={pkg.cover_url} alt={pkg.name} class="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
-										</div>
-									)}
-
-									<div class="flex flex-1 flex-col p-5 sm:p-6">
+									<div class="home-package-body flex flex-1 flex-col p-7">
 										<div class="package-price-card__intro">
 											<div class="flex items-start justify-between gap-3">
-												<h3 class="font-display text-2xl font-semibold leading-tight text-sage-900">{pkg.name}</h3>
+												<h3 class="home-package-title font-sans text-[21px] font-bold leading-tight">{pkg.name}</h3>
 												{addons.length > 0 && (
 													<span class="shrink-0 rounded-full bg-sand-100 px-2.5 py-1 text-[10px] font-semibold text-sand-800">
 														+{addons.length} {txt("tambahan", "add-ons")}
@@ -412,12 +394,14 @@ const packageGuidanceItems = [
 												)}
 											</div>
 											{pkg.description && (
-												<p class="mt-2 text-[13px] leading-relaxed text-stone-500">{pkg.description}</p>
+												<div class="home-package-description mt-2.5 min-h-[3.25rem] border-b border-stone-200 pb-5">
+													<p class="text-sm leading-relaxed text-stone-500">{pkg.description}</p>
+												</div>
 											)}
 										</div>
 
 										{(pkg.guest_capacity || pkg.event_duration_hours || pkg.venue_note) && (
-											<div class="mt-4 flex flex-wrap gap-2">
+											<div class="home-package-details mt-4 flex flex-wrap gap-2">
 												{pkg.guest_capacity && (
 													<span class="inline-flex items-center gap-1.5 rounded-full bg-sage-50 px-2.5 py-1.5 text-[11px] font-medium text-sage-700">
 														<Icon name="spark" size="h-3.5 w-3.5" />
@@ -426,35 +410,22 @@ const packageGuidanceItems = [
 												)}
 												{pkg.event_duration_hours && (
 													<span class="inline-flex items-center gap-1.5 rounded-full bg-sage-50 px-2.5 py-1.5 text-[11px] font-medium text-sage-700">
-														<Icon name="clock" size="h-3.5 w-3.5" />
 														{pkg.event_duration_hours} {txt("jam", "hours")}
 													</span>
 												)}
 												{pkg.venue_note && (
-													<span class="inline-flex items-center gap-1.5 rounded-full bg-sand-100 px-2.5 py-1.5 text-[11px] font-medium text-sand-800">
+													<span class="inline-flex w-full items-center text-xs leading-relaxed text-stone-500">
 														{pkg.venue_note}
 													</span>
 												)}
 											</div>
 										)}
 
-										<div class="package-price-card__price mt-6">
+										<div class="home-package-price package-price-card__price mt-6 flex flex-col items-start gap-2 border-t border-stone-100 pt-5">
 											{startingOption ? (
 												<>
 													<p class="text-[11px] font-medium text-stone-500">{txt("Mulai dari", "Starting at")}</p>
-													<div class="mt-1 flex flex-wrap items-center gap-2">
-														{startingOption.normalPriceValue > startingOption.finalPriceValue && (
-															<>
-																<span class="text-xs text-stone-400 line-through">
-																	Rp {money(startingOption.normalPriceValue)}
-																</span>
-																<span class="package-price-card__saving rounded-full px-2.5 py-1 text-[10px] font-bold">
-																	{txt("Hemat", "Save")} {discountPercent}%
-																</span>
-															</>
-														)}
-													</div>
-													<p class="font-display text-[2rem] font-semibold leading-tight tracking-tight text-sage-950">
+													<p class="font-display text-[2rem] font-semibold leading-none tracking-tight text-sage-950">
 														Rp {money(startingOption.finalPriceValue)}
 													</p>
 													<p class="mt-1 text-xs text-stone-500">{startingOption.name}</p>
@@ -466,7 +437,7 @@ const packageGuidanceItems = [
 														{txt("Konsultasi dulu", "Let’s talk")}
 													</p>
 													<p class="mt-1 text-xs text-stone-500">
-														{txt("Harga mengikuti kebutuhan acaramu.", "Pricing follows your event needs.")}
+														{txt("Harga mengikuti kebutuhan acara Anda.", "Pricing follows your event needs.")}
 													</p>
 												</>
 											)}
@@ -492,53 +463,51 @@ const packageGuidanceItems = [
 										)}
 
 										{features.length > 0 && (
-											<div class="mt-5 border-t border-stone-100 pt-4">
+											<div class="home-package-features mt-5 border-t border-stone-100 pt-4">
 												<p class="mb-3 text-[11px] font-semibold text-stone-700">
 													{txt("Semua yang termasuk:", "Everything included:")}
 												</p>
 												<ul class="space-y-2.5">
-													{visibleFeatures.map((feature: unknown) => (
-														<li class="flex items-start gap-2 text-[13px] leading-snug text-stone-600">
-															<span class="package-price-card__check mt-0.5">
-																<Icon name="check" size="h-4 w-4" />
-															</span>
-															<span>{featureLabel(feature)}</span>
-														</li>
-													))}
-												</ul>
-												{extraFeatures.length > 0 && (
-													<details class="group mt-3">
-														<summary class="package-price-card__more flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold transition">
-															{txt("Lihat semua", "See all")} {features.length} {txt("fitur", "features")}
-															<svg class="h-3.5 w-3.5 transition-transform group-open:rotate-180" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-																<path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
-															</svg>
-														</summary>
-														<ul class="mt-3 space-y-2.5">
-															{extraFeatures.map((feature: unknown) => (
-																<li class="flex items-start gap-2 text-[13px] leading-snug text-stone-600">
-																	<span class="package-price-card__check mt-0.5">
-																		<Icon name="check" size="h-4 w-4" />
+													{features.map((feature: any) => {
+														const featureDescription =
+															typeof feature === "string"
+																? feature
+																: feature?.description ?? featureLabel(feature);
+														const rawFeatureTitle =
+															typeof feature === "string"
+																? null
+																: feature?.title ?? feature?.category;
+														const featureTitle =
+															rawFeatureTitle && rawFeatureTitle !== featureDescription
+																? rawFeatureTitle
+																: null;
+														return (
+															<li class="flex items-start gap-2.5 text-sm text-stone-600">
+																<span class="home-package-feature-icon package-price-card__check mt-0.5">
+																	<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"></path></svg>
+																</span>
+																<span>
+																	{featureTitle && (
+																		<strong class="block font-semibold text-sage-900">{featureTitle}</strong>
+																	)}
+																	<span class:list={["leading-relaxed", featureTitle ? "mt-0.5 block text-stone-500" : ""]}>
+																		{featureDescription}
 																	</span>
-																	<span>{featureLabel(feature)}</span>
-																</li>
-															))}
-														</ul>
-													</details>
-												)}
+																</span>
+															</li>
+														);
+													})}
+												</ul>
 											</div>
 										)}
 
-										<div class="package-price-card__actions mt-auto pt-6">
+										<div class="package-price-card__actions mt-auto pt-7">
 											<a
 												href={`/packages/${pkg.slug}`}
-												class="package-price-card__button flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition"
+												class="home-package-cta package-price-card__button flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition"
 											>
 												{txt("Lihat Paket", "View Package")}
 												<Icon name="arrow" size="h-4 w-4" />
-											</a>
-											<a href="/formulir-konsultasi" class="package-price-card__consult mt-3 flex items-center justify-center gap-2 text-xs font-semibold transition">
-												{txt("Konsultasi paket", "Ask about this package")}
 											</a>
 										</div>
 									</div>

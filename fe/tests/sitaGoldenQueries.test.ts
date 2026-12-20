@@ -286,13 +286,13 @@ const goldenQueries: GoldenQuery[] = [
 	{
 		message: "Berapa jumlah jerapah di bulan?",
 		minConfidence: 0.1,
-		contains: "belum memahami",
+		contains: "belum menangkap maksudnya",
 		unanswered: true,
 	},
 	{
 		message: "asdf qwerty",
 		minConfidence: 0.1,
-		contains: "belum memahami",
+		contains: "belum menangkap maksudnya",
 		unanswered: true,
 	},
 	{

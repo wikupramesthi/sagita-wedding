@@ -19,6 +19,11 @@ class VendorResource extends JsonResource
 
             'pengalaman' => $this->pengalaman,
             'biografi' => $this->biografi,
+            'facebook' => $this->facebook,
+            'instagram' => $this->instagram,
+            'twitter' => $this->twitter,
+            'tiktok' => $this->tiktok,
+            'youtube' => $this->youtube,
 
             'vendors_categories' => $this->vendors_categories->map(function ($vendors_category) {
                 return [

@@ -1,43 +1,13 @@
 ---
 interface Props {
 	isID: boolean;
+	photos?: {
+		name: string;
+		src: string;
+	}[];
 }
 
-const { isID } = Astro.props;
-const photos = [
-	{
-		name: "Adhea & Vicky",
-		src: "/img/portofolio/ipx/2e26c520-ac2b-11f1-8aea-ef8a42717073.jpeg",
-	},
-	{
-		name: "Alin & Aldi",
-		src: "/img/portofolio/ipx/915de1f0-f882-11ee-b17f-470510f0efd9.jpeg",
-	},
-	{
-		name: "Mekar & Versa",
-		src: "/img/portofolio/ipx/34d84440-842c-11ee-a51c-dd70d172ce77.jpg",
-	},
-	{
-		name: "Yumi & Leo",
-		src: "/img/portofolio/ipx/895a06d0-adf7-11ee-85af-39d6db81b515.jpg",
-	},
-	{
-		name: "Cindy & Jaewoung",
-		src: "/img/portofolio/ipx/b6f8fc70-ce6e-11ef-a62a-a5af7598b4ab.jpg",
-	},
-	{
-		name: "Rika & Hendra",
-		src: "/img/portofolio/ipx/a8411240-336e-11ee-9c7e-1b899468a894.jpg",
-	},
-	{
-		name: "Zahra & Recky",
-		src: "/img/portofolio/ipx/c5b5a330-baac-11ed-beec-438fd447980a.jpeg",
-	},
-	{
-		name: "Anggun & Juvi",
-		src: "/img/portofolio/ipx/68d641c0-1b36-11ee-b6e4-f13e1d37c693.jpeg",
-	},
-];
+const { isID, photos = [] } = Astro.props;
 ---
 
 <section
@@ -130,11 +100,9 @@ const photos = [
 				[...photos, ...photos].map((photo, index) => {
 					const duplicate = index >= photos.length;
 					return (
-						<a
-							href="/portofolio"
+						<div
 							class="sw-porto"
 							aria-hidden={duplicate ? "true" : undefined}
-							tabindex={duplicate ? -1 : undefined}
 						>
 							<figure>
 								<div class="sw-porto__gbr">
@@ -149,7 +117,7 @@ const photos = [
 								</div>
 								<figcaption>{photo.name}</figcaption>
 							</figure>
-						</a>
+						</div>
 					);
 				})
 			}
@@ -344,11 +312,6 @@ const photos = [
 		text-decoration: none;
 	}
 
-	.home-portfolio .sw-porto:focus-visible {
-		outline: 2px solid var(--portfolio-accent);
-		outline-offset: 4px;
-	}
-
 	.home-portfolio .sw-porto figure {
 		display: grid;
 		margin: 0;
@@ -368,10 +331,6 @@ const photos = [
 		height: 100%;
 		object-fit: cover;
 		transition: transform 1.2s var(--portfolio-ease);
-	}
-
-	.home-portfolio .sw-porto:hover img {
-		transform: scale(1.05);
 	}
 
 	.home-portfolio .sw-porto figcaption {

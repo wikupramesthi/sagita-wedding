@@ -19,6 +19,78 @@ document
 		if (srcset && el instanceof HTMLImageElement) el.srcset = srcset;
 	});
 
+const portfolioPhotosData = document.getElementById("portfolioPhotosData");
+const portfolioMarquee = document.querySelector<HTMLElement>(
+	".sw-marquee--porto .sw-marquee__jalur",
+);
+const monitor = document.querySelector<HTMLElement>(".sw-monitor");
+const monitorVideo = monitor?.querySelector<HTMLIFrameElement>("iframe");
+const monitorCaption = monitor?.querySelector<HTMLElement>("figcaption.sw-cap");
+const isEnglish = document.documentElement.lang === "en";
+if (monitorVideo) {
+	monitorVideo.title = isEnglish
+		? "Wedding celebration from the Sagita portfolio"
+		: "Momen pernikahan dalam portofolio Sagita";
+}
+if (monitorCaption) {
+	monitorCaption.textContent = isEnglish
+		? "A wedding celebration from the Sagita Wedding portfolio."
+		: "Momen perayaan pernikahan dari portofolio Sagita Wedding.";
+}
+if (portfolioPhotosData && portfolioMarquee) {
+	try {
+		const parsed: unknown = JSON.parse(
+			portfolioPhotosData.dataset.photos ?? "[]",
+		);
+		if (!Array.isArray(parsed)) {
+			throw new TypeError("Portfolio photos data must be an array.");
+		}
+		const photos = parsed.filter(
+			(photo): photo is { name: string; albumName: string; image: string } =>
+				typeof photo === "object" &&
+				photo !== null &&
+				"name" in photo &&
+				typeof photo.name === "string" &&
+				"albumName" in photo &&
+				typeof photo.albumName === "string" &&
+				"image" in photo &&
+				typeof photo.image === "string" &&
+				/^(https?:\/\/|\/(?!\/))/i.test(photo.image),
+		);
+		if (photos.length > 0) {
+			const cards = [...photos, ...photos].map((photo, index) => {
+				const duplicate = index >= photos.length;
+				const card = document.createElement("div");
+				card.className = "sw-porto";
+				if (duplicate) {
+					card.setAttribute("aria-hidden", "true");
+				}
+
+				const figure = document.createElement("figure");
+				const imageWrapper = document.createElement("div");
+				imageWrapper.className = "sw-porto__gbr";
+				const image = document.createElement("img");
+				image.src = photo.image;
+				image.alt = "";
+				image.loading = "lazy";
+				image.decoding = "async";
+				image.width = 360;
+				image.height = 480;
+				imageWrapper.append(image);
+
+				const caption = document.createElement("figcaption");
+				caption.textContent = photo.name || photo.albumName;
+				figure.append(imageWrapper, caption);
+				card.append(figure);
+				return card;
+			});
+			portfolioMarquee.replaceChildren(...cards);
+		}
+	} catch (error) {
+		console.error("Portfolio photos could not be loaded.", error);
+	}
+}
+
 const fokusTerlihat = (target: EventTarget | null) => {
 	try {
 		return target instanceof Element && target.matches(":focus-visible");
@@ -486,7 +558,7 @@ document.querySelectorAll<HTMLElement>(".sw-marquee").forEach((marquee) => {
 		if (!fokusTerlihat(event.target)) return;
 		marquee.classList.add("sw-marquee--fokus");
 		if (!(event.target instanceof Element)) return;
-		const el = event.target.closest<HTMLElement>(".sw-porto, .sw-desain-kartu");
+		const el = event.target.closest<HTMLElement>(".sw-desain-kartu");
 		el?.scrollIntoView({ block: "nearest", inline: "nearest" });
 	});
 	marquee.addEventListener("focusout", (event) => {

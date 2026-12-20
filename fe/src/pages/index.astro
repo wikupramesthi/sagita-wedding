@@ -7,6 +7,7 @@ import { getHomeFaqs } from "../lib/data/faqContent.js";
 import {
 	getHomeArticles,
 	getHomePackages,
+	getHomePortfolioPhotos,
 	getHomeSliderBanners,
 } from "../lib/pageData.js";
 import { getPageBatch } from "../lib/services/batchService.js";
@@ -26,6 +27,9 @@ const data = await getPageBatch("home").catch(() => null);
 const weddingContentReady = data?.weddingContentReady === true;
 const sliderBanners = weddingContentReady
 	? getHomeSliderBanners(data?.sliderBanners)
+	: [];
+const homePortfolioPhotos = weddingContentReady
+	? getHomePortfolioPhotos(data?.portfolioPhotos)
 	: [];
 const articles = weddingContentReady
 	? getHomeArticles(data?.articles, dateLocale)
@@ -118,11 +122,11 @@ const heroBackground = sliderBanners.length
 
 <BaseLayout
 	title={isID
-		? "Wedding Organizer & Paket Pernikahan | Sagita Wedding"
-		: "Wedding Planner & Organizer | Sagita Wedding"}
+		? "Wedding Planner & Perencanaan Pernikahan | Sagita Wedding"
+		: "Wedding Planner | Sagita Wedding"}
 	metaDescription={isID
-		? "Sagita Wedding Planner membantu merencanakan pernikahan, mengoordinasikan vendor, memilih venue, dan mendampingi hari perayaan Anda."
-		: "Plan your wedding with Sagita Wedding Planner. Explore venues, coordinate trusted vendors, and get thoughtful support on your wedding day."}
+		? "Rencanakan pernikahan bersama Sagita Wedding Planner. Ceritakan prioritas Anda dan bahas langkah yang sesuai untuk hari istimewa."
+		: "Plan your wedding with Sagita Wedding Planner. Share what matters to you and explore a thoughtful next step for your celebration."}
 	heroNav={sliderBanners.length > 0}
 	heroNavLight={sliderBanners.length === 0}
 	heroImage={heroImage}
@@ -471,7 +475,17 @@ const heroBackground = sliderBanners.length
 							</a>
 						</div>
 					</section>
-					<HomePortfolioSection isID={isID} />
+					{
+						homePortfolioPhotos.length > 0 && (
+							<HomePortfolioSection
+								isID={isID}
+								photos={homePortfolioPhotos.map((photo) => ({
+									name: photo.name,
+									src: photo.image,
+								}))}
+							/>
+						)
+					}
 				</>
 			)
 		}
@@ -626,8 +640,8 @@ const heroBackground = sliderBanners.length
 
 		<section id="home-checklist" class="py-14 sm:py-16 lg:py-20">
 			<div class="site-container">
-				<div class="grid items-center gap-8 rounded-[2rem] bg-white p-6 shadow-[0_12px_42px_rgba(66,48,44,0.08)] ring-1 ring-sand-900/5 sm:p-10 lg:grid-cols-[1.55fr_1fr] lg:gap-12 lg:p-12">
-					<div>
+				<div class="grid min-w-0 items-center gap-8 rounded-[2rem] bg-white p-6 shadow-[0_12px_42px_rgba(66,48,44,0.08)] ring-1 ring-sand-900/5 sm:p-10 lg:grid-cols-[1.55fr_1fr] lg:gap-12 lg:p-12">
+					<div class="min-w-0">
 						<p class="inline-flex rounded-full bg-pink-100 px-4 py-2 text-xs font-bold tracking-wide text-pink-700">
 							{t.homeChecklistEyebrow}
 						</p>
@@ -651,7 +665,7 @@ const heroBackground = sliderBanners.length
 						</ul>
 					</div>
 
-					<div class="rounded-[1.75rem] bg-stone-50 p-4 sm:p-5" role="group" aria-label={t.homeChecklistPreviewLabel}>
+					<div class="min-w-0 rounded-[1.75rem] bg-stone-50 p-4 sm:p-5" role="group" aria-label={t.homeChecklistPreviewLabel}>
 						<div class="space-y-3">
 							{
 								checklistRows.map((row) => (

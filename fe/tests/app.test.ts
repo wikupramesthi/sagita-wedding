@@ -70,6 +70,7 @@ const PACKAGES_PAGE = {
 
 let homeSliderBanners: unknown[] = [];
 let homeTestimonials: unknown = [];
+let homePortfolioPhotos: unknown[] = [];
 let homeArticles: unknown[] = [];
 let blogPosts: unknown[] = [];
 let blogDetailPost: unknown = null;
@@ -119,6 +120,10 @@ const getPageBatch = vi.fn(
 					vendors: [
 						{
 							name: "Vendor Katering",
+							biografi:
+								"Menyediakan katering pernikahan untuk berbagai konsep acara.",
+							instagram: "https://instagram.com/vendor-katering",
+							facebook: "javascript:alert(1)",
 							vendors_categories: [{ name: "Katering" }],
 						},
 						{
@@ -179,6 +184,7 @@ const getPageBatch = vi.fn(
 				return {
 					weddingContentReady: homeWeddingContentReady,
 					sliderBanners: homeSliderBanners,
+					portfolioPhotos: homePortfolioPhotos,
 					venues: homeVenues,
 					packages: homePackages,
 					articles: homeArticles,
@@ -245,6 +251,14 @@ beforeEach(() => {
 	});
 	homeSliderBanners = [];
 	homeTestimonials = [];
+	homePortfolioPhotos = [
+		{
+			uuid: "portfolio-photo-1",
+			name: "Pasangan Portofolio",
+			albumName: "Album Uji",
+			image: "/img/portfolio-test.webp",
+		},
+	];
 	homeArticles = [];
 	blogPosts = [];
 	blogDetailPost = null;
@@ -620,9 +634,7 @@ describe("pageScript wiring", () => {
 
 		expect(res.status).toBe(200);
 		expect(res.text).toContain('src="https://example.test/sagita-logo.webp"');
-		expect(res.text).toContain(
-			'"slogan":"Wedding Organizer & Paket Pernikahan"',
-		);
+		expect(res.text).toContain('"slogan":"Wedding Planner"');
 		expect(res.text).toContain('href="tel:+62812"');
 		expect(res.text).toContain('href="https://www.instagram.com/sagita.test/"');
 		expect(res.text).toContain('aria-label="Sagita Wedding on Instagram"');
@@ -757,6 +769,22 @@ describe("pageScript wiring", () => {
 		expect(res.text).toContain("The right people");
 		expect(res.text).toContain("Wedding Vendors | Sagita Wedding Planner");
 		expect(res.text).toContain("Ask about this vendor");
+		expect(res.text).toContain('<details class="vendor-description group mt-2');
+		expect(res.text).toContain("Show details");
+		expect(res.text).toContain('aria-label="Vendor layout"');
+		expect(res.text).toContain('data-vendor-view="grid"');
+		expect(res.text).toContain('data-vendor-view="list"');
+		expect(res.text).toContain(">List</button>");
+		expect(res.text).toContain(
+			"Menyediakan katering pernikahan untuk berbagai konsep acara.",
+		);
+		expect(res.text).toContain("line-clamp-2");
+		expect(res.text).toContain('href="https://instagram.com/vendor-katering"');
+		expect(res.text).toContain('aria-label="Instagram Vendor Katering"');
+		expect(res.text).not.toContain('href="javascript:alert(1)"');
+		expect(res.text).not.toContain(
+			"Ask our team about this vendor and how their services might fit your plans.",
+		);
 		expect(res.text).toContain("https://wa.me/");
 		expect(res.text).toContain("Vendor%20Katering");
 		expect(res.text).toContain('href="/formulir-konsultasi"');
@@ -775,7 +803,7 @@ describe("pageScript wiring", () => {
 			/<meta name="robots" content="index, follow"\s*\/?>/,
 		);
 		expect(res.text).toContain(
-			'<meta name="description" content="Plan your wedding with Sagita Wedding Planner.',
+			'<meta name="description" content="Share your wedding plans and priorities with Sagita Wedding Planner.',
 		);
 		expect(res.text).toContain('id="consultationForm"');
 		expect(res.text).toContain('<dialog id="consultationSuccess"');
@@ -801,7 +829,7 @@ describe("pageScript wiring", () => {
 			.set("Cookie", "locale=id");
 		expect(res.status).toBe(200);
 		expect(res.text).toContain(
-			"<title>Konsultasi Wedding Organizer &amp; Wedding Planner | Sagita</title>",
+			"<title>Konsultasi Wedding Planner | Sagita</title>",
 		);
 		expect(res.text).toContain("Rencana pernikahan, dibahas bersama");
 		expect(res.text).toContain("Terima kasih telah menghubungi kami.");
@@ -863,6 +891,8 @@ describe("pageScript wiring", () => {
 			.set("Cookie", "locale=id");
 
 		expect(res.status).toBe(200);
+		expect(res.text).not.toMatch(/<a\b[^>]*class="sw-porto"/);
+		expect(res.text).not.toContain("Buat undangan");
 		expect(res.text).toContain(
 			'Setiap Momen <span class="sw-t-script">Memiliki Ceritanya</span> <span class="sw-t-bold">Sendiri</span>',
 		);
@@ -879,7 +909,7 @@ describe("pageScript wiring", () => {
 			'<h2 id="sw-judul-testi">Momen <span class="sw-t-script">Spesial</span> Cerita <span class="sw-t-bold">Tak Terlupakan</span></h2>',
 		);
 		expect(res.text).toContain("Empat langkah menuju");
-		expect(res.text).toContain("Ceritakan rencanamu");
+		expect(res.text).toContain("Ceritakan rencana Anda");
 		expect(res.text.match(/class="package-step-card\b/g)).toHaveLength(4);
 		expect(res.text).not.toContain("Photobooth AI");
 		expect(res.text.match(/class="sw-poster"/g)).toHaveLength(1);
@@ -934,7 +964,7 @@ describe("pageScript wiring", () => {
 		const res = await request(app).get("/").set("Cookie", "locale=id");
 		expect(res.text).toMatch(/<h1\b[^>]*>/);
 		expect(res.text).toContain(
-			"Kami percaya bahwa setiap kisah cinta memiliki cerita yang istimewa. Bersama kami, wujudkan pernikahan impian dengan perencanaan matang, elegan, dan perhatian pada setiap detail.",
+			"Kami membantu menyusun rencana pernikahan sesuai cerita, prioritas, dan hal-hal yang paling berarti bagi Anda.",
 		);
 		expect(res.text).toContain('href="#home-planning-summary"');
 		expect(res.text).toContain('id="home-planning-summary"');
@@ -947,10 +977,11 @@ describe("pageScript wiring", () => {
 		expect(res.text).toContain('id="home-venues"');
 		expect(res.text).toContain("VENUE PILIHAN UNTUK PERAYAAN ANDA");
 		expect(res.text).toContain("Pilihan Venue");
-		expect(res.text).toContain("untuk Anda");
+		expect(res.text).toContain("yang sesuai rencana");
 		expect(res.text).toContain("home-portfolio-title");
 		expect(res.text).toContain("Setiap Momen");
 		expect(res.text).toContain("Lihat portofolio");
+		expect(res.text).not.toMatch(/<a\b[^>]*class="sw-porto"/);
 		expect(res.text.indexOf('id="home-venues"')).toBeLessThan(
 			res.text.indexOf('id="home-portfolio-title"'),
 		);
@@ -1387,7 +1418,7 @@ describe("pageScript wiring", () => {
 		expect(res.status).toBe(200);
 		expect(res.text).toMatch(/<html lang="id"[^>]*>/);
 		expect(res.text).toContain(
-			"<title>Wedding Organizer &amp; Paket Pernikahan | Sagita Wedding</title>",
+			"<title>Wedding Planner &amp; Perencanaan Pernikahan | Sagita Wedding</title>",
 		);
 		const canonical = res.text.match(
 			/<link rel="canonical" href="([^"]+)"/,
@@ -1593,10 +1624,10 @@ describe("pageScript wiring", () => {
 		expect(response.text).toContain("Now");
 		expect(response.text).not.toContain(">2026<");
 		expect(response.text).toContain(
-			"<title>About Sagita Wedding Planner | Wedding Organizer</title>",
+			"<title>About Sagita Wedding Planner</title>",
 		);
 		expect(response.text).toContain(
-			'name="description" content="Meet Sagita Wedding Planner, a wedding organizer helping you plan your concept, budget, vendors, and wedding-day coordination around your story."',
+			'name="description" content="Learn how Sagita Wedding Planner helps couples shape a clear wedding plan around the details and priorities that matter to them."',
 		);
 		expect(response.text).toMatch(/\/css\/output\.css\?v=[^"]+/);
 		const structuredData = response.text.match(
@@ -1611,13 +1642,13 @@ describe("pageScript wiring", () => {
 		const indonesianResponse = await request(app).get("/about");
 		expect(indonesianResponse.status).toBe(200);
 		expect(indonesianResponse.text).toContain(
-			"<title>Tentang Sagita Wedding Planner | Wedding Organizer</title>",
+			"<title>Tentang Sagita Wedding Planner</title>",
 		);
 		expect(indonesianResponse.text).toContain("Perjalanan Sagita Wedding");
 		expect(indonesianResponse.text).toContain("Awal perjalanan");
 		expect(indonesianResponse.text).not.toContain("Mengenal cerita Anda");
 		expect(indonesianResponse.text).toContain(
-			'name="description" content="Kenali Sagita Wedding Planner, wedding organizer yang membantu menyusun konsep, anggaran, vendor, dan koordinasi hari pernikahan sesuai cerita Anda."',
+			'name="description" content="Kenali pendekatan Sagita Wedding Planner dalam membantu pasangan merencanakan pernikahan dengan langkah yang jelas dan sesuai prioritas."',
 		);
 		expect(indonesianResponse.text).toContain("Panduan Pemesanan");
 		expect(indonesianResponse.text).toContain("Yang Perlu Anda Ketahui");
@@ -1635,7 +1666,7 @@ describe("pageScript wiring", () => {
 		);
 		expect(indonesianResponse.text).not.toContain("PENDEKATAN SAGITA");
 		expect(response.text).toContain("Booking Guide");
-		expect(response.text).toContain("Before Booking");
+		expect(response.text).toContain("Before You Book");
 
 		const oldUrl = await request(app).get("/art-of-living");
 		expect(oldUrl.status).toBe(404);

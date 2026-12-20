@@ -8,13 +8,13 @@ const { lang, contactLinks } = Astro.locals;
 const en = lang === "en";
 const L = {
 	status: en
-		? "Sagita Wedding virtual assistant · online 24 hours"
-		: "Asisten virtual Sagita Wedding · online 24 jam",
+		? "Sagita Wedding virtual assistant - online 24 hours"
+		: "Asisten virtual Sagita Wedding - online 24 jam",
 	reset: "Reset",
 	resetLabel: en ? "Reset chat and criteria" : "Reset chat dan kriteria",
 	close: en ? "Close chat" : "Tutup chat",
 	greeting: en
-		? "Hi! I’m Sita, your Sagita Wedding virtual assistant. Ask me about packages, venues, vendors, or booking."
+		? "Hi! I'm Sita, your Sagita Wedding virtual assistant. Ask me about packages, venues, vendors, or booking."
 		: "Halo! Aku Sita, asisten virtual Sagita Wedding. Tanya seputar paket, venue, vendor, atau cara booking, ya.",
 	startPlan: en ? "Start my wedding plan" : "Mulai rencana pernikahan",
 	skipStep: en ? "Skip this step" : "Lewati langkah ini",
@@ -33,7 +33,7 @@ const L = {
 	chooseTopic: en ? "Choose a topic" : "Pilih topik",
 	packages: en ? "Packages & pricing" : "Paket & harga",
 	venues: en ? "Wedding venues" : "Venue",
-	services: en ? "Wedding services" : "Layanan WO",
+	services: en ? "Wedding planning" : "Perencanaan pernikahan",
 	vendors: en ? "Vendors" : "Vendor",
 	booking: en ? "Booking process" : "Cara booking",
 	contact: en ? "Contact the team" : "Hubungi admin",
@@ -46,11 +46,13 @@ const L = {
 	continue: en ? "Continue to WhatsApp" : "Lanjut ke WhatsApp",
 	skip: en ? "Skip for now" : "Lewati dulu",
 	write: en ? "Write a question" : "Tulis pertanyaan",
-	placeholder: en ? "Write a question…" : "Tulis pertanyaan…",
+	placeholder: en
+		? "Ask package price, check venue, or get a recommendation..."
+		: "Tulis harga paket, cek venue, atau minta rekomendasi...",
 	sendLabel: en ? "Send message" : "Kirim pesan",
 	send: en ? "Send" : "Kirim",
 	note: en
-		? "Sita is Sagita Wedding’s virtual assistant. Unanswered questions can be sent to the team."
+		? "Sita is Sagita Wedding's virtual assistant. Unanswered questions can be sent to the team."
 		: "Sita adalah asisten virtual Sagita Wedding. Pertanyaan yang belum terjawab bisa diteruskan ke admin.",
 	privacy: en ? "Privacy Policy" : "Kebijakan Privasi",
 	open: en ? "Open chat with Sita" : "Buka chat dengan Sita",
@@ -164,7 +166,7 @@ const chatToggleLabel = toggleLabel ?? L.ask;
 			class="sita-chat-scroll-new hidden"
 			type="button"
 		>
-			<span aria-hidden="true">↓</span>
+			<span aria-hidden="true">?</span>
 			{L.newMessages}
 		</button>
 		<div
@@ -304,4 +306,5 @@ const chatToggleLabel = toggleLabel ?? L.ask;
 		<span>{chatToggleLabel}</span>
 		<span id="sitaChatBadge" class="sita-chat-badge hidden" aria-label={L.unread}>1</span>
 	</button>
+	<link rel="stylesheet" href="/css/sita-chat.min.css?v=sita-widget-v19" />
 </div>

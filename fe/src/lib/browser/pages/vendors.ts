@@ -12,6 +12,9 @@ const resultCount = document.getElementById("vendorResultCount");
 const resetButton = document.querySelector<HTMLButtonElement>(
 	"[data-vendor-reset]",
 );
+const viewButtons = Array.from(
+	document.querySelectorAll<HTMLButtonElement>("[data-vendor-view]"),
+);
 
 const cardCategories = new Map(
 	cards.map((card) => {
@@ -73,3 +76,24 @@ filters.forEach((filter) => {
 });
 
 resetButton?.addEventListener("click", () => setCategory(""));
+
+function setView(view: "grid" | "list"): void {
+	const listView = view === "list";
+	grid?.classList.toggle("vendor-grid--list", listView);
+
+	viewButtons.forEach((button) => {
+		const isActive = button.dataset.vendorView === view;
+		button.classList.toggle("bg-sage-800", isActive);
+		button.classList.toggle("text-white", isActive);
+		button.classList.toggle("text-sage-800", !isActive);
+		button.classList.toggle("hover:bg-sand-100", !isActive);
+		button.setAttribute("aria-pressed", String(isActive));
+	});
+}
+
+viewButtons.forEach((button) => {
+	button.addEventListener("click", () => {
+		const view = button.dataset.vendorView;
+		if (view === "grid" || view === "list") setView(view);
+	});
+});
