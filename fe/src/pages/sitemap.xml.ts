@@ -1,8 +1,6 @@
 import type { APIRoute } from "astro";
 import { env } from "../lib/config/env.js";
-import apiRequest from "../lib/services/apiClient.js";
 import {
-	type BatchPage,
 	getPageBatch,
 	getPageContentUpdatedAt,
 } from "../lib/services/batchService.js";
@@ -10,12 +8,7 @@ import { toApiError } from "../lib/utils/errors.js";
 import { logger } from "../lib/utils/logger.js";
 import { cleanSlugLoose } from "../lib/utils/validate.js";
 
-const STATIC_URLS: {
-	path: string;
-	changefreq: string;
-	priority: string;
-	batchPage?: BatchPage;
-}[] = [
+const STATIC_URLS = [
 	{ path: "/", changefreq: "daily", priority: "1.0", batchPage: "home" },
 	{
 		path: "/about",
@@ -81,7 +74,7 @@ const DYNAMIC_SOURCES = [
 
 const XML_HEADERS = {
 	"Content-Type": "application/xml; charset=utf-8",
-	"Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+	Cache: "public, max-age=3600, stale-while-revalidate=86400",
 };
 
 function escapeXml(value: unknown): string {
@@ -112,15 +105,15 @@ function urlEntry(
 	const enLoc = `${base}${path === "/" ? "/?lang=en" : `${path}?lang=en`}`;
 	const lines = [
 		"  <url>",
-		`    <loc>${escapeXml(loc)}</loc>`,
-		`    <xhtml:link rel="alternate" hreflang="id" href="${escapeXml(loc)}" />`,
-		`    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(enLoc)}" />`,
-		`    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(loc)}" />`,
+		`	<loc>${escapeXml(loc)}</loc>`,
+		`	<xhtml:link rel="alternate" hreflang="id" href="${escapeXml(loc)}" />`,
+		`	<xhtml:link rel="alternate" hreflang="en" href="${escapeXml(enLoc)}" />`,
+		`	<xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(loc)}" />`,
 	];
-	if (lastmod) lines.push(`    <lastmod>${lastmod}</lastmod>`);
+	if (lastmod) lines.push(`	<lastmod>${lastmod}</lastmod>`);
 	lines.push(
-		`    <changefreq>${changefreq}</changefreq>`,
-		`    <priority>${priority}</priority>`,
+		`	<changefreq>${changefreq}</changefreq>`,
+		`	<priority>${priority}</priority>`,
 		"  </url>",
 	);
 	return lines.join("\n");
@@ -128,7 +121,6 @@ function urlEntry(
 
 async function buildSitemap(base: string): Promise<string> {
 	const seen = new Set<string>();
-	const lastmodByPath = new Map<string, string>();
 	const entries: string[] = [];
 
 	const push = (
@@ -142,26 +134,11 @@ async function buildSitemap(base: string): Promise<string> {
 		entries.push(urlEntry(path, base, changefreq, priority, lastmod));
 	};
 
-	const batchPages = STATIC_URLS.flatMap((s) =>
-		s.batchPage ? [{ path: s.path, page: s.batchPage }] : [],
-	);
-	const batchResults = await Promise.allSettled(
-		batchPages.map(async ({ path, page }) => {
-			await getPageBatch(page);
-			const updatedAt = getPageContentUpdatedAt(page);
-			if (updatedAt) lastmodByPath.set(path, parseLastmod(updatedAt, ""));
-		}),
-	);
-	for (const result of batchResults) {
-		if (result.status === "rejected") {
-			logger.debug("sitemap.batch_lastmod_failed", {
-				error: toApiError(result.reason).message.slice(0, 200),
-			});
-		}
-	}
-
 	for (const s of STATIC_URLS) {
-		push(s.path, s.changefreq, s.priority, lastmodByPath.get(s.path));
+		await getPageBatch(s.batchPage!);
+		const updatedAt = getPageContentUpdatedAt(s.batchPage!);
+		const lastmod = updatedAt ? parseLastmod(updatedAt, "") : undefined;
+		push(s.path, s.changefreq, s.priority, lastmod);
 	}
 
 	const results = await Promise.allSettled(
