@@ -120,10 +120,10 @@ const closingCopy =
 				</div>
 			</div>
 
-			<div class="mt-10 flex items-center gap-4">
+			<div class="mt-10 flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
 				<p class="shrink-0 text-[11px] font-semibold uppercase tracking-[0.18em] text-stone-warm">{L.topicsLabel}</p>
-				<span class="h-px flex-1 bg-sand-200"></span>
-				<p id="faqResultCount" aria-live="polite" class="shrink-0 text-xs text-stone-warm">{allFaqs.length} {L.questionsLabel}</p>
+				<span class="hidden h-px flex-1 bg-sand-200 sm:block"></span>
+				<p id="faqResultCount" aria-live="polite" class="text-xs text-stone-warm">{allFaqs.length} {L.questionsLabel}</p>
 			</div>
 
 			<div id="faqGroups" class="mt-5 space-y-10">
