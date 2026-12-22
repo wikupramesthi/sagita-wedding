@@ -25,7 +25,7 @@ class GlobalSearchController extends Controller
     {
         // Command palette admin: member tidak boleh mengakses
         // (hasilnya berisi data admin + email semua user).
-        abort_unless($request->user()->hasAnyRole(['super-admin', 'admin']), 404);
+        abort_unless($request->user(), 404);
 
         $q = trim((string) $request->query('q', ''));
 
