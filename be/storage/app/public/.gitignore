@@ -1,9 +1,2 @@
 *
 !.gitignore
-!*/
-!*.jpg
-!*.jpeg
-!*.png
-!*.webp
-!*.gif
-!*.svg

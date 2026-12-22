@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\File;
 
 class StorageSnapshotSeeder extends Seeder
 {
-    private const DIRECTORIES = ['proofs'];
+    private const DIRECTORIES = ['public', 'proofs'];
 
     public function run(): void
     {
@@ -24,13 +24,20 @@ class StorageSnapshotSeeder extends Seeder
 
             File::ensureDirectoryExists($targetDirectory);
 
-            foreach (File::allFiles($targetDirectory) as $file) {
-                if ($file->getFilename() !== '.gitignore') {
-                    File::delete($file->getPathname());
+            foreach (File::allFiles($sourceDirectory) as $file) {
+                if ($file->getFilename() === '.gitignore') {
+                    continue;
                 }
-            }
 
-            File::copyDirectory($sourceDirectory, $targetDirectory);
+                $destination = $targetDirectory.'/'.$file->getRelativePathname();
+
+                if (File::exists($destination)) {
+                    continue;
+                }
+
+                File::ensureDirectoryExists(dirname($destination));
+                File::copy($file->getPathname(), $destination);
+            }
         }
     }
 }
