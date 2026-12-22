@@ -35,34 +35,49 @@
             </a>
         </div>
 
-        @if ($banner)
+        @if ($banner->isNotEmpty())
         <div class="hero mt-4">
+            <div id="home-banner-carousel" class="carousel slide" data-bs-ride="carousel">
+                <div class="carousel-inner">
+                    @foreach ($banner as $index => $item)
+                    <div class="carousel-item @if ($index === 0) active @endif">
+                        <img
+                            src="{{ $item->gambar }}"
+                            alt="{{ $item->nama }}"
+                            class="d-block w-100"
+                            style="height: 400px; object-fit: cover;">
+                        
+                        <div class="veil"></div>
+                        <div class="position-absolute bottom-0 start-0 end-0 p-4">
+                            <span class="chip bg-light text-dark">
+                                <i class="bi bi-heart-fill text-terra"></i>
+                                {{ __('mobile.wellness') }}
+                            </span>
 
-            <img
-                src="{{ asset('storage/' . $banner->gambar) }}"
-                alt="{{ $banner->nama }}"
-                fetchpriority="high"
-                decoding="async">
+                            @if ($item->deskripsi)
+                            <h2
+                                class="fw-semibold text-white mt-3 m-h1"
+                                style="line-height:1.1;max-width:90%;">
+                                {{ $item->deskripsi }}
+                            </h2>
+                            @endif
 
-            <div class="veil"></div>
-            <div class="position-absolute bottom-0 start-0 end-0 p-4">
-                <span class="chip bg-light text-dark">
-                    <i class="bi bi-heart-fill text-terra"></i>
-                    {{ __('mobile.wellness') }}
-                </span>
+                            <a href="#package-recommendation" class="btn btn-warm px-4 py-2 mt-3">
+                                Cari paket pernikahan →
+                            </a>
 
-                @if ($banner->deskripsi)
-                <h2
-                    class="fw-semibold text-white mt-3 m-h1"
-                    style="line-height:1.1;max-width:90%;">
-                    {{ $banner->deskripsi }}
-                </h2>
-                @endif
-
-                <a href="#package-recommendation" class="btn btn-warm px-4 py-2 mt-3">
-                    Cari paket pernikahan →
-                </a>
-
+                        </div>
+                    </div>
+                    @endforeach
+                </div>
+                <button class="carousel-control-prev" type="button" data-bs-target="#home-banner-carousel" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Sebelumnya</span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#home-banner-carousel" data-bs-slide="next">
+                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Selanjutnya</span>
+                </button>
             </div>
         </div>
         @endif

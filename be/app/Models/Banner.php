@@ -96,7 +96,8 @@ class Banner extends Model
     {
         $v = $this->videoId();
         if (! $v) {
-            return null;
+            // Fallback thumbnail when no video URL is set
+            return asset('images/default-video.png');
         }
 
         if ($v['provider'] === 'youtube') {

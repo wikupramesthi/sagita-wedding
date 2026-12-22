@@ -492,7 +492,7 @@
 
                     <div class="mt-auto package-card-actions">
                         @if (!empty($previewMode))
-                        <button type="button" class="choose-package w-100" disabled>
+                        <button type="button" class="choose-package w-100" disabled title="Tidak dapat memilih paket pada mode pratinjau">
                             Pilih Paket <i class="bi bi-arrow-right ms-1"></i>
                         </button>
                         @elseif ($package->options->isNotEmpty())

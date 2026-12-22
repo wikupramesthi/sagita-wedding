@@ -251,20 +251,20 @@
         <div class="mobile-list-actions">
             <form method="POST" action="{{ route('packages.wishlist.toggle', $package->uuid) }}">
                 @csrf
-                <button type="submit" class="mobile-list-btn">
+                <button type="submit" class="mobile-list-btn" aria-label="Hapus dari wishlist">
                     <i class="bi bi-heart-break"></i>Hapus
                 </button>
             </form>
             <form method="POST" action="{{ route('packages.compare.add', $package->uuid) }}">
                 @csrf
-                <button type="submit" class="mobile-list-btn {{ $isCompared ? 'active' : '' }}">
+                <button type="submit" class="mobile-list-btn {{ $isCompared ? 'active' : '' }}" aria-label="Bandingkan paket ini">
                     <i class="bi bi-list-check"></i>Bandingkan
                 </button>
             </form>
-            <a href="{{ route('packages.quotation', $quotationParams) }}" class="mobile-list-btn">
+            <a href="{{ route('packages.quotation', $quotationParams) }}" class="mobile-list-btn" aria-label="Lihat rincian harga paket">
                 <i class="bi bi-file-earmark-text"></i>Lihat rincian harga
             </a>
-            <a href="{{ route('checkout.package', $package->uuid) }}" class="mobile-list-btn primary">
+            <a href="{{ route('checkout.package', $package->uuid) }}" class="mobile-list-btn primary" aria-label="Pilih paket ini">
                 <i class="bi bi-arrow-right"></i>Pilih Paket
             </a>
         </div>

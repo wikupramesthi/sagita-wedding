@@ -52,10 +52,17 @@
                     <span class="badge bg-warning-subtle text-warning">{{ number_format($vendors->total()) }} arsip</span>
                 </div>
                 @can('vendor.update')
+                @if (count($vendors->items()) > 0)
                 <button type="button" id="restore-selected" class="btn btn-sm btn-success" disabled>
                     <i class="bi bi-arrow-counterclockwise me-1"></i> Pulihkan Terpilih
                     <span id="selected-count" class="badge bg-light text-success ms-1">0</span>
                 </button>
+                @else
+                <button type="button" class="btn btn-sm btn-success text-muted" disabled title="Tidak ada arsip terpilih">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Pulihkan Terpilih
+                    <span class="badge bg-light text-success ms-1">0</span>
+                </button>
+                @endif
                 @endcan
             </div>
 

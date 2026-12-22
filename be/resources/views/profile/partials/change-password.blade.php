@@ -28,9 +28,7 @@
               placeholder="Masukkan konfirmasi password baru">
           </div>
 
-          <div class="form-group my-2 d-flex justify-content-end">
-            <button type="submit" class="btn btn-primary">Simpan</button>
-          </div>
+          {{-- Tombol Simpan dipindahkan ke modal-footer, duplikat dihapus dari body --}}
           {{-- <div class="mb-3">
             <label for="roles[]" class="form-label">Role Name</label>
             <select class="form-control choices multiple-remove" id="roles[]" name="roles[]" multiple="multiple">

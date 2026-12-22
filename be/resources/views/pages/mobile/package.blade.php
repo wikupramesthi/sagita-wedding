@@ -1182,4 +1182,5 @@
     });
 </script>
 
+@stack('after-script')
 @endsection

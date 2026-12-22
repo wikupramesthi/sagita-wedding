@@ -31,7 +31,14 @@ class MemberDashboardService
         return [
             'activePackage' => $activePackage,
             'myOrders' => $myOrders,
-            'banner' => Banner::where('status', 'active')->where('posisi', 'slider')->first(),
+            'banner' => Banner::where('status', 'active')
+                ->where('posisi', 'slider')
+                ->whereNotNull('gambar')
+                ->where('gambar', '!=', '')
+                ->where('gambar', 'not like', '%default.png')
+                ->latest()
+                ->limit(5)
+                ->get(),
             'recentPaymentProofs' => $this->recentPaymentProofs($myOrders),
             ...$paymentTotals,
             'planningEventDate' => $planningEventDate,

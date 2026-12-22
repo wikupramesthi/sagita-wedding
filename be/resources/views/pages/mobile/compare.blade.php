@@ -197,12 +197,12 @@
             @if (count($packages))
             <form method="POST" action="{{ route('packages.compare.clear') }}">
                 @csrf
-                <button type="submit" class="mobile-list-link">
+                <button type="submit" class="mobile-list-link" aria-label="Kosongkan comparasi paket">
                     <i class="bi bi-trash3"></i>Kosongkan
                 </button>
             </form>
             @endif
-            <a href="{{ route('packages.member') }}" class="mobile-list-link">
+            <a href="{{ route('packages.member') }}" class="mobile-list-link" aria-label="Kembali ke daftar paket">
                 <i class="bi bi-tags"></i>Jelajahi Paket
             </a>
         </div>
@@ -243,20 +243,20 @@
             <form method="POST" action="{{ route('packages.compare.remove', $package->uuid) }}">
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="mobile-list-btn">
+                <button type="submit" class="mobile-list-btn" aria-label="Hapus paket dari comparasi">
                     <i class="bi bi-x-circle"></i>Hapus
                 </button>
             </form>
             <form method="POST" action="{{ route('packages.wishlist.toggle', $package->uuid) }}">
                 @csrf
-                <button type="submit" class="mobile-list-btn">
+                <button type="submit" class="mobile-list-btn" aria-label="Tambah ke wishlist">
                     <i class="bi bi-heart"></i>Wishlist
                 </button>
             </form>
-            <a href="{{ route('packages.quotation', $quotationParams) }}" class="mobile-list-btn">
+            <a href="{{ route('packages.quotation', $quotationParams) }}" class="mobile-list-btn" aria-label="Lihat rincian harga paket">
                 <i class="bi bi-file-earmark-text"></i>Lihat rincian harga
             </a>
-            <a href="{{ route('checkout.package', $package->uuid) }}" class="mobile-list-btn primary">
+            <a href="{{ route('checkout.package', $package->uuid) }}" class="mobile-list-btn primary" aria-label="Pilih paket ini">
                 <i class="bi bi-arrow-right"></i>Pilih Paket
             </a>
         </div>
