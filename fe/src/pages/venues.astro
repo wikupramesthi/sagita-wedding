@@ -73,7 +73,7 @@ const venueGuidanceItems = [
 				<p class="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta-700">
 					{t.venuesEyebrow}
 				</p>
-				<h1 class="mt-4 max-w-4xl font-display text-4xl leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+				<h1 class="mt-4 max-w-4xl font-display leading-[1.08] tracking-tight">
 					{t.venuesTitle}
 					<span class="block italic">{t.venuesTitleItalic}</span>
 				</h1>
@@ -183,12 +183,12 @@ const venueGuidanceItems = [
 												.filter(Boolean)
 												.join(" ")}
 											hidden={index >= 10}
-											class="group relative grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 gap-y-3 border-b border-sand-200/80 px-4 py-5 transition-colors last:border-b-0 hover:bg-sand-50/80 sm:grid-cols-[2.5rem_8rem_minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:px-6 sm:py-6"
+											class="group relative grid grid-cols-[2rem_minmax(0,1fr)_4rem] gap-x-3 gap-y-3 border-b border-sand-200/80 px-4 py-5 transition-colors last:border-b-0 hover:bg-sand-50/80 sm:grid-cols-[2.5rem_8rem_minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:px-6 sm:py-6"
 										>
 											<span class="row-span-2 pt-1 font-display text-lg italic tabular-nums text-clay-600/80 sm:row-span-1 sm:pt-0 sm:text-xl" aria-hidden="true">
 												{String(index + 1).padStart(2, "0")}
 											</span>
-											<div class="col-start-2 hidden self-center sm:col-start-2 sm:block">
+											<div class="col-start-3 row-span-2 self-start sm:col-start-2 sm:row-start-auto sm:row-span-1 sm:self-center">
 												<div class="relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-sand-100 via-sand-50 to-clay-50">
 													{venue.image ? (
 														<img
@@ -402,6 +402,10 @@ const venueGuidanceItems = [
 </BaseLayout>
 
 <style>
+	.venue-directory > section:first-of-type h1 {
+		font-size: clamp(1.875rem, calc(1.25rem + 3vw), 3.75rem);
+	}
+
 	.venue-filter-tools {
 		flex: 1 1 0%;
 		width: 100%;
@@ -417,6 +421,17 @@ const venueGuidanceItems = [
 	.venue-filter-search,
 	.venue-filter-location {
 		min-width: 0;
+	}
+
+	@media (max-width: 359px) {
+		.venue-directory [data-venue-item] {
+			grid-template-columns: 1.75rem minmax(0, 1fr);
+			column-gap: 0.5rem;
+		}
+
+		.venue-directory [data-venue-item] > div:first-of-type {
+			display: none;
+		}
 	}
 
 	@media (min-width: 640px) {
