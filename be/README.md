@@ -16,7 +16,7 @@ php artisan serve
 
 `SESSION_COOKIE` harus sama dengan `SESSION_COOKIE_NAME` di `fe/.env`. `FRONTEND_API_KEY` harus sama dengan `API_KEY` di `fe/.env`.
 
-Data clone bersumber dari `database/seeders/data/current-snapshot.sql` dan dimuat oleh `CurrentSnapshotSeeder`. Gambar serta bukti pembayaran bersumber dari `database/seeders/data/storage/` dan dipulihkan `StorageSnapshotSeeder`. Keduanya menimpa data yang ada, jadi jalankan hanya pada database dan storage kosong.
+Data clone bersumber dari `database/seeders/data/current-snapshot.sql` dan dimuat oleh `CurrentSnapshotSeeder`. Gambar disk publik disimpan satu kali di `storage/app/public/` dan disajikan melalui `public/storage` setelah `php artisan storage:link`. `StorageSnapshotSeeder` hanya memulihkan bukti pembayaran dari `database/seeders/data/storage/app/proofs/`. Seeder menimpa data yang dipulihkannya, jadi jalankan hanya pada database dan storage yang sesuai.
 
 ## API
 

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\File;
 
 class StorageSnapshotSeeder extends Seeder
 {
-    private const DIRECTORIES = ['public', 'proofs'];
+    private const DIRECTORIES = ['proofs'];
 
     public function run(): void
     {
