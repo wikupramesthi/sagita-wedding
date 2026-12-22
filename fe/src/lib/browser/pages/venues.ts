@@ -9,9 +9,13 @@ const clearButton =
 const resultCount = document.querySelector<HTMLElement>("#venueResultCount");
 const countLabel = document.querySelector<HTMLElement>("#venueCountLabel");
 const emptyState = document.querySelector<HTMLElement>("#venueNoResults");
+const loadMoreButton =
+	document.querySelector<HTMLButtonElement>("#venueLoadMore");
 const venues = Array.from(
 	document.querySelectorAll<HTMLElement>("[data-venue-item]"),
 );
+const venueBatchSize = 10;
+let visibleVenueCount = Math.min(venueBatchSize, venues.length);
 const compareBar = document.querySelector<HTMLElement>("#venueCompareBar");
 const compareCount = document.querySelector<HTMLElement>("#venueCompareCount");
 const compareOpenButton =
@@ -149,11 +153,12 @@ function renderCompareSelection(): void {
 
 function filterVenues(): void {
 	const query = normalize(searchInput?.value || "");
-	let visibleCount = 0;
+	const selectedCity = normalize(locationFilter?.value || "");
+	let matchingCount = 0;
+	let shownCount = 0;
 
 	for (const venue of venues) {
 		const searchableText = normalize(venue.dataset.search || "");
-		const selectedCity = normalize(locationFilter?.value || "");
 		const venueCity = normalize(venue.dataset.city || "");
 		const legacyAddress = normalize(venue.dataset.address || "");
 		const matchesSearch = !query || searchableText.includes(query);
@@ -164,29 +169,60 @@ function filterVenues(): void {
 				: legacyAddress.includes(selectedCity) ||
 					(selectedCity === "bekasi" && /\bbks\b/.test(legacyAddress)));
 		const matches = matchesSearch && matchesCity;
-		venue.hidden = !matches;
-		if (matches) visibleCount += 1;
+		venue.hidden = !matches || shownCount >= visibleVenueCount;
+		if (matches) {
+			matchingCount += 1;
+			if (!venue.hidden) shownCount += 1;
+		}
 	}
 
-	if (resultCount) resultCount.textContent = String(visibleCount);
+	if (resultCount) resultCount.textContent = String(matchingCount);
 	if (countLabel) {
 		countLabel.textContent =
-			visibleCount === 1
+			matchingCount === 1
 				? countLabel.dataset.singular || ""
 				: countLabel.dataset.plural || "";
 	}
-	if (emptyState) emptyState.hidden = visibleCount > 0;
+	if (emptyState) emptyState.hidden = matchingCount > 0;
 	if (clearButton) clearButton.hidden = !query;
+	if (loadMoreButton) loadMoreButton.hidden = shownCount >= matchingCount;
 }
 
-searchInput?.addEventListener("input", filterVenues);
-locationFilter?.addEventListener("change", filterVenues);
+function resetVisibleVenues(): void {
+	visibleVenueCount = Math.min(venueBatchSize, venues.length);
+	filterVenues();
+}
+
+function showNextVenueBatch(): void {
+	if (!loadMoreButton || loadMoreButton.hidden) return;
+	visibleVenueCount = Math.min(
+		visibleVenueCount + venueBatchSize,
+		venues.length,
+	);
+	filterVenues();
+}
+
+searchInput?.addEventListener("input", resetVisibleVenues);
+locationFilter?.addEventListener("change", resetVisibleVenues);
 clearButton?.addEventListener("click", () => {
 	if (!searchInput) return;
 	searchInput.value = "";
-	filterVenues();
+	resetVisibleVenues();
 	searchInput.focus();
 });
+loadMoreButton?.addEventListener("click", showNextVenueBatch);
+
+if (loadMoreButton && "IntersectionObserver" in window) {
+	const loadMoreObserver = new IntersectionObserver(
+		(entries) => {
+			if (entries.some((entry) => entry.isIntersecting)) {
+				showNextVenueBatch();
+			}
+		},
+		{ rootMargin: "300px 0px" },
+	);
+	loadMoreObserver.observe(loadMoreButton);
+}
 
 for (const button of compareButtons) {
 	button.addEventListener("click", () => {

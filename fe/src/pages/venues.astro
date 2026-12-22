@@ -25,34 +25,34 @@ const venueCities = ["Jakarta", "Bogor", "Depok", "Tangerang", "Bekasi"];
 const venueGuidanceItems = [
 	{
 		icon: "map-pin",
-		title: txt("Kapasitas tamu", "Guest capacity"),
+		title: txt("Kapasitas", "Capacity"),
 		description: txt(
-			"Pastikan kapasitas venue sesuai dengan perkiraan jumlah tamu.",
-			"Check that the venue capacity suits your estimated guest count.",
+			"Sesuaikan kapasitas venue dengan perkiraan jumlah tamu.",
+			"Choose a venue that can comfortably accommodate your guests.",
 		),
 	},
 	{
 		icon: "spark",
-		title: txt("Fasilitas venue", "Venue facilities"),
+		title: txt("Fasilitas", "Facilities"),
 		description: txt(
-			"Kenali fasilitas yang tersedia dan kebutuhan tambahan untuk acara.",
-			"Review the included facilities and anything else your event may need.",
+			"Pastikan fasilitas yang Anda butuhkan tersedia di lokasi.",
+			"Check that the venue has the facilities your event needs.",
 		),
 	},
 	{
 		icon: "map-pin",
-		title: txt("Lokasi dan akses", "Location and access"),
+		title: txt("Akses dan parkir", "Access and parking"),
 		description: txt(
-			"Pertimbangkan akses, area parkir, dan kenyamanan lokasi bagi tamu.",
-			"Consider access, parking, and convenience for your guests.",
+			"Pertimbangkan akses transportasi dan area parkir untuk tamu.",
+			"Consider transport links and parking for your guests.",
 		),
 	},
 	{
 		icon: "clock",
-		title: txt("Ketersediaan tanggal", "Date availability"),
+		title: txt("Tanggal acara", "Event date"),
 		description: txt(
-			"Konfirmasikan jadwal venue sebelum menetapkan tanggal acara.",
-			"Confirm venue availability before setting your event date.",
+			"Tanyakan ketersediaan tanggal sebelum menetapkan pilihan.",
+			"Check the date is available before making your decision.",
 		),
 	},
 ];
@@ -67,36 +67,20 @@ const venueGuidanceItems = [
 	heroNavLight={true}
 	htmlClass="min-h-screen bg-sand-50 antialiased"
 >
-	<main class="antialiased">
+	<main class="venue-directory antialiased">
 		<section class="relative overflow-hidden text-sage-900">
-			<div
-				class="absolute inset-0"
-				style="background:
-          radial-gradient(ellipse 58% 48% at 12% 10%, rgba(207, 36, 69, 0.06) 0%, transparent 68%),
-          radial-gradient(ellipse 52% 48% at 88% 88%, rgba(166, 126, 138, 0.08) 0%, transparent 70%),
-          radial-gradient(ellipse 36% 38% at 72% 26%, rgba(255, 255, 255, 0.55) 0%, transparent 74%),
-          linear-gradient(135deg, var(--page-surface-ivory) 0%, var(--page-surface-sage) 52%, var(--page-surface-rose) 100%)"
-			></div>
-			<div
-				class="absolute inset-0 opacity-[0.06] mix-blend-overlay pointer-events-none"
-				style="background-image:url(&quot;data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E&quot;)"
-			></div>
-			<div class="hero-shimmer"></div>
-
-			<div class="site-container relative pb-6 pt-28 sm:pb-8 sm:pt-32">
-				<span class="inline-flex items-center gap-2 rounded-full border border-sand-300 bg-white/70 px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-sand-700 backdrop-blur-sm anim-fade-in">
-					<span class="h-1.5 w-1.5 rounded-full bg-terracotta-600"></span>
+			<div class="site-container pb-8 pt-28 sm:pb-12 sm:pt-32">
+				<p class="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta-700">
 					{t.venuesEyebrow}
-				</span>
-				<h1 class="mt-7 max-w-4xl font-display text-4xl leading-[1.08] tracking-tight anim-slide-up sm:text-5xl lg:text-6xl">
+				</p>
+				<h1 class="mt-4 max-w-4xl font-display text-4xl leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
 					{t.venuesTitle}
-					<span class="block">{t.venuesTitleItalic}</span>
+					<span class="block italic">{t.venuesTitleItalic}</span>
 				</h1>
-				<p class="mt-5 max-w-2xl text-sm leading-relaxed text-stone-warm anim-fade-in sm:text-base">
+				<p class="mt-5 max-w-2xl text-sm leading-relaxed text-stone-warm sm:text-base">
 					{t.venuesDescription}
 				</p>
 			</div>
-			<div class="absolute inset-x-0 bottom-0 h-14" style="background:linear-gradient(to top, var(--site-surface), transparent)"></div>
 		</section>
 
 		<section class="site-container pt-4 pb-12 sm:pt-2 sm:pb-16" aria-label={t.nav.venues}>
@@ -198,6 +182,7 @@ const venueGuidanceItems = [
 											data-search={[venue.name, venue.excerpt, venue.address, venue.city]
 												.filter(Boolean)
 												.join(" ")}
+											hidden={index >= 10}
 											class="group relative grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 gap-y-3 border-b border-sand-200/80 px-4 py-5 transition-colors last:border-b-0 hover:bg-sand-50/80 sm:grid-cols-[2.5rem_8rem_minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:px-6 sm:py-6"
 										>
 											<span class="row-span-2 pt-1 font-display text-lg italic tabular-nums text-clay-600/80 sm:row-span-1 sm:pt-0 sm:text-xl" aria-hidden="true">
@@ -255,7 +240,7 @@ const venueGuidanceItems = [
 													data-remove-label={t.venueCompareRemove}
 													aria-pressed="false"
 													aria-label={`${t.venueCompareSelect}: ${venue.name || ""}`}
-													class="venue-compare-toggle inline-flex min-h-10 items-center rounded-full border border-sage-800 bg-sage-800 px-4 text-xs font-semibold text-white shadow-sm transition hover:border-sage-900 hover:bg-sage-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sage-700 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-11 sm:px-5 sm:text-sm"
+													class="venue-compare-toggle inline-flex min-h-10 items-center rounded-full border border-sand-300 bg-white px-4 text-xs font-semibold text-sage-800 transition hover:border-sage-700 hover:bg-sand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sage-700 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-11 sm:px-5 sm:text-sm"
 												>
 													{t.venueCompareSelect}
 												</button>
@@ -265,6 +250,15 @@ const venueGuidanceItems = [
 								})
 							}
 						</div>
+						<button
+							id="venueLoadMore"
+							type="button"
+							class="mx-auto mt-7 flex min-h-12 w-fit items-center justify-center rounded-full border border-sand-300 bg-white px-6 text-sm font-semibold text-sage-800 transition hover:border-sage-700 hover:bg-sand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sage-700 focus-visible:outline-offset-2"
+							aria-controls="venueList"
+							hidden={venues.length <= 10}
+						>
+							{t.venueLoadMore}
+						</button>
 						<div id="venueNoResults" class="mt-6 rounded-2xl border border-sand-200 bg-white px-6 py-10 text-center" hidden>
 							<h2 class="font-display text-xl text-sage-900">{t.venueNoResults}</h2>
 							<p class="mt-2 text-sm text-stone-warm">{t.venueNoResultsDescription}</p>
@@ -311,13 +305,13 @@ const venueGuidanceItems = [
 							id="venue-guidance-title"
 							class="package-guidance-title mt-4 max-w-sm font-display text-sage-950"
 						>
-							<span class="block">{txt("Yang perlu", "Good to")}</span>
-							<span class="italic text-terracotta-600">{txt("kamu tahu", "know")}</span>
+							<span class="block">{txt("Sebelum memilih", "Before you")}</span>
+							<span class="italic text-terracotta-600">{txt("venue", "choose")}</span>
 						</h2>
 						<p class="package-guidance-description mt-5 max-w-sm">
 							{txt(
-								"Ada pertanyaan soal kapasitas, fasilitas, atau tanggal venue? Tim kami siap membantu lewat WhatsApp.",
-								"Questions about capacity, facilities, or venue availability? Our team is happy to help via WhatsApp.",
+								"Perlu informasi lebih lanjut tentang kapasitas, fasilitas, atau jadwal? Hubungi tim kami.",
+								"Need more information about capacity, facilities, or dates? Get in touch with our team.",
 							)}
 						</p>
 						<a
@@ -363,14 +357,14 @@ const venueGuidanceItems = [
 							decoding="async"
 						/>
 						<h2 class="package-contact-title font-display text-3xl leading-[1.12] text-sage-950 sm:text-4xl lg:text-5xl">
-							{txt("Belum yakin venue mana yang", "Not sure which venue")}
+							{txt("Masih membandingkan", "Still comparing")}
 							{" "}
-							<span class="italic text-terracotta-600">{txt("tepat", "feels right")}</span>?
+							<span class="italic text-terracotta-600">{txt("venue?", "venues?")}</span>
 						</h2>
 						<p class="mt-5 max-w-lg text-sm leading-relaxed text-stone-600 sm:text-base">
 							{txt(
-								"Ceritakan perkiraan jumlah tamu, lokasi, dan suasana yang diinginkan. Tim kami siap membantu menemukan venue yang sesuai.",
-								"Tell us your guest estimate, preferred location, and the atmosphere you have in mind. Our team can help you find a fitting venue.",
+								"Kirim pilihan dan kebutuhan acara Anda. Tim kami bisa membantu mengecek informasi dan ketersediaannya.",
+								"Share your shortlist and event needs. Our team can help confirm details and availability.",
 							)}
 						</p>
 						<div class="mt-6 flex flex-wrap items-center gap-3">
@@ -437,6 +431,13 @@ const venueGuidanceItems = [
 </style>
 
 <style is:global>
+	html:not(.sw-lp-html)
+		body.site-public
+		main.venue-directory:not(.consultation-shell)
+		> section:first-of-type:not(:has(img, video))::before {
+		display: none;
+	}
+
 	.venue-compare-bar:not([hidden]) {
 		display: flex;
 	}
