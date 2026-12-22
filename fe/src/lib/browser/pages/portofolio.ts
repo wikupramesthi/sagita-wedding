@@ -1,3 +1,5 @@
+import { initInfiniteCarousel } from "../infiniteCarousel.js";
+
 const reduceMotion = window.matchMedia(
 	"(prefers-reduced-motion: reduce)",
 ).matches;
@@ -138,6 +140,7 @@ if (panggung && produk.length && produk.length === lapis.length) {
 	).connection;
 	const hemat =
 		Boolean(koneksi?.saveData) || /2g|3g/.test(koneksi?.effectiveType || "");
+	const satuVideo = window.matchMedia("(max-width: 899px)").matches;
 	const bolehVideo = !reduceMotion && !hemat;
 	let siapIdle = false;
 	let izinVideo = false;
@@ -149,9 +152,9 @@ if (panggung && produk.length && produk.length === lapis.length) {
 			) => number;
 		};
 		if (typeof idleWindow.requestIdleCallback === "function") {
-			idleWindow.requestIdleCallback(fn, { timeout: 1500 });
+			idleWindow.requestIdleCallback(fn, { timeout: 3000 });
 		} else {
-			window.setTimeout(fn, 800);
+			window.setTimeout(fn, 2500);
 		}
 	};
 	const videoKe = (i: number) => {
@@ -159,10 +162,9 @@ if (panggung && produk.length && produk.length === lapis.length) {
 		if (!video || !bolehVideo || !izinVideo) return null;
 		if (!video.getAttribute("src")) {
 			video.muted = true;
-			video.preload = "metadata";
-			const sumber = window.matchMedia("(max-width: 899px)").matches
-				? video.dataset.srcHp
-				: video.dataset.src;
+			video.preload = "none";
+			video.loop = satuVideo;
+			const sumber = `/img/portofolio/landing/hero/video-${i + 1}.mp4`;
 			if (sumber) video.setAttribute("src", sumber);
 		}
 		return video;
@@ -241,11 +243,6 @@ if (panggung && produk.length && produk.length === lapis.length) {
 		if (!videoSiap[aktif]) {
 			const video = videoKe(aktif);
 			if (video?.duration) {
-				if (video.duration - video.currentTime < 2.5) {
-					const berikut = (aktif + 1) % produk.length;
-					gambarKe(berikut);
-					videoKe(berikut);
-				}
 				produk[aktif].style.setProperty(
 					"--isi",
 					Math.min(1, video.currentTime / video.duration).toFixed(4),
@@ -257,8 +254,11 @@ if (panggung && produk.length && produk.length === lapis.length) {
 		} else {
 			const progres = (now - terakhir) / 7000;
 			if (progres >= 1) {
-				ganti(aktif + 1);
-				return;
+				if (!satuVideo) {
+					ganti(aktif + 1);
+					return;
+				}
+				terakhir = now;
 			}
 			produk[aktif].style.setProperty("--isi", Math.max(0, progres).toFixed(4));
 		}
@@ -281,7 +281,7 @@ if (panggung && produk.length && produk.length === lapis.length) {
 			if (i === aktif) gambarKe((aktif + 1) % produk.length);
 		});
 		video.addEventListener("ended", () => {
-			if (i === aktif) ganti(aktif + 1);
+			if (i === aktif && !satuVideo) ganti(aktif + 1);
 		});
 		video.addEventListener("error", () => {
 			if (!video.getAttribute("src")) return;
@@ -334,93 +334,153 @@ const artisPanggung = document.querySelector<HTMLElement>(
 );
 const artisJalur =
 	artisPanggung?.querySelector<HTMLElement>(".sw-artis__jalur");
-if (artisPanggung && artisJalur && "IntersectionObserver" in window) {
-	const artisItem = [...artisJalur.children] as HTMLElement[];
-	const layarKecil = window.matchMedia("(max-width: 899px)");
-	let setengah = 0;
-	let tengah: number[] = [];
-	const ukur = () => {
-		setengah = artisJalur.scrollWidth / 2;
-		tengah = artisItem.map((el) => el.offsetLeft + el.offsetWidth / 2);
-	};
-	const miring = () => {
-		const lebar = artisPanggung.clientWidth;
-		const fokus = artisPanggung.scrollLeft + lebar / 2;
-		const sudut = layarKecil.matches ? 18 : 24;
-		artisItem.forEach((el, i) => {
-			const jarak = Math.max(
-				-1.25,
-				Math.min(1.25, (tengah[i] - fokus) / (lebar / 2)),
+const venuePita = document.querySelector<HTMLElement>(".sw-artis__pita");
+const venueJudul = document.querySelector<HTMLElement>("#sw-judul-artis");
+const venueLead =
+	venueJudul?.parentElement?.querySelector<HTMLElement>(".sw-lp-lead");
+const englishPortfolio = document.documentElement.lang === "en";
+if (venuePita && venueJudul && venueLead) {
+	const icon = venuePita.querySelector("svg")?.cloneNode(true);
+	venuePita.replaceChildren(
+		...(icon ? [icon] : []),
+		document.createTextNode(
+			englishPortfolio ? "Our venue collection" : "Pilihan venue pernikahan",
+		),
+	);
+	const intro = document.createElement("span");
+	intro.textContent = englishPortfolio ? "Find a " : "Temukan ";
+	const focus = document.createElement("span");
+	focus.className = "sw-t-script";
+	focus.textContent = "venue";
+	const ending = document.createElement("span");
+	ending.className = "sw-t-bold";
+	ending.textContent = englishPortfolio
+		? " for your special day"
+		: " untuk hari istimewa";
+	venueJudul.replaceChildren(intro, focus, ending);
+	venueLead.textContent = englishPortfolio
+		? "Loading venues..."
+		: "Memuat pilihan venue...";
+}
+if (artisPanggung && artisJalur) {
+	artisPanggung.setAttribute("aria-busy", "true");
+	artisPanggung.setAttribute(
+		"aria-label",
+		englishPortfolio ? "Wedding venues" : "Pilihan venue pernikahan",
+	);
+	artisJalur.replaceChildren();
+	artisPanggung.style.minHeight = "12rem";
+
+	const tampilkanVenue = async () => {
+		try {
+			const response = await fetch("/api/portfolio/venues", {
+				headers: { Accept: "application/json" },
+			});
+			if (!response.ok) {
+				throw new Error(`Venue request failed with status ${response.status}.`);
+			}
+			const payload: unknown = await response.json();
+			if (
+				!payload ||
+				typeof payload !== "object" ||
+				!("venues" in payload) ||
+				!Array.isArray(payload.venues)
+			) {
+				throw new TypeError("Venue response has an invalid shape.");
+			}
+			const venues = payload.venues.filter(
+				(venue): venue is { name: string; location: string; image: string } =>
+					typeof venue === "object" &&
+					venue !== null &&
+					"name" in venue &&
+					typeof venue.name === "string" &&
+					"location" in venue &&
+					typeof venue.location === "string" &&
+					"image" in venue &&
+					typeof venue.image === "string",
 			);
-			el.style.transform = `rotateY(${(-jarak * sudut).toFixed(2)}deg) scale(${(0.9 + 0.12 * jarak * jarak).toFixed(3)})`;
-		});
-	};
-	let jedaSampai = 0;
-	let jedaFokus = false;
-	const tunda = () => {
-		jedaSampai = Date.now() + 1500;
-	};
-	let bingkai = 0;
-	let terakhir = 0;
-	let sisa = 0;
-	const detak = (now: number) => {
-		const selisih = terakhir ? Math.min(64, now - terakhir) : 16;
-		terakhir = now;
-		if (!reduceMotion && !jedaFokus && Date.now() > jedaSampai && setengah) {
-			sisa += (32 * selisih) / 1000;
-			const langkah = Math.floor(sisa);
-			if (langkah) {
-				artisPanggung.scrollLeft += langkah;
-				sisa -= langkah;
+			if (venues.length === 0) {
+				throw new Error("No active venues with images are available.");
+			}
+
+			const items = venues.map((venue) => {
+				const item = document.createElement("li");
+				item.className = "sw-artis__item";
+				const figure = document.createElement("figure");
+				figure.className = "sw-artis__kartu";
+				const image = document.createElement("img");
+				image.src = venue.image;
+				image.alt = englishPortfolio
+					? `${venue.name} wedding venue`
+					: `Venue pernikahan ${venue.name}`;
+				image.width = 480;
+				image.height = 640;
+				image.loading = "lazy";
+				image.decoding = "async";
+				const caption = document.createElement("figcaption");
+				const city = document.createElement("span");
+				city.className = "sw-artis__acara";
+				city.textContent =
+					venue.location ||
+					(englishPortfolio
+						? "Location not listed"
+						: "Lokasi belum dicantumkan");
+				const name = document.createElement("span");
+				name.className = "sw-artis__nama";
+				name.textContent = venue.name;
+				caption.append(city, name);
+				figure.append(image, caption);
+				item.append(figure);
+				return item;
+			});
+			const copies = items.map((item) => {
+				const duplicate = item.cloneNode(true) as HTMLElement;
+				duplicate.setAttribute("aria-hidden", "true");
+				duplicate.querySelector("img")?.setAttribute("alt", "");
+				return duplicate;
+			});
+			artisJalur.replaceChildren(...items, ...copies);
+			initInfiniteCarousel(artisPanggung, artisJalur);
+			artisPanggung.style.minHeight = "";
+			artisPanggung.setAttribute("aria-busy", "false");
+			if (venueLead) {
+				venueLead.textContent = englishPortfolio
+					? "Explore venues with settings and locations to match the celebration you have in mind."
+					: "Jelajahi pilihan venue dengan suasana dan lokasi yang sesuai dengan konsep perayaan Anda.";
+			}
+			window.dispatchEvent(new Event("resize"));
+		} catch (error) {
+			console.error("Portfolio venues could not be loaded.", error);
+			artisPanggung.style.minHeight = "";
+			artisPanggung.setAttribute("aria-busy", "false");
+			if (venueLead) {
+				venueLead.textContent = englishPortfolio
+					? "Venue information is temporarily unavailable. "
+					: "Informasi venue belum tersedia saat ini. ";
+				const link = document.createElement("a");
+				link.href = "/venues";
+				link.textContent = englishPortfolio
+					? "Browse all venues"
+					: "Lihat semua venue";
+				link.className = "sw-tbl sw-tbl--kedua";
+				venueLead.append(link);
 			}
 		}
-		if (setengah && artisPanggung.scrollLeft >= setengah) {
-			artisPanggung.scrollLeft -= setengah;
-		}
-		miring();
-		bingkai = requestAnimationFrame(detak);
 	};
-	const mulai = () => {
-		if (!bingkai) {
-			terakhir = 0;
-			bingkai = requestAnimationFrame(detak);
-		}
-	};
-	const berhenti = () => {
-		if (bingkai) {
-			cancelAnimationFrame(bingkai);
-			bingkai = 0;
-		}
-	};
-	ukur();
-	miring();
-	new IntersectionObserver(([entri]) => {
-		if (entri.isIntersecting) mulai();
-		else berhenti();
-	}).observe(artisPanggung);
-	window.addEventListener("resize", () => {
-		ukur();
-		miring();
-	});
-	artisPanggung.addEventListener("touchstart", tunda, { passive: true });
-	artisPanggung.addEventListener("touchmove", tunda, { passive: true });
-	artisPanggung.addEventListener(
-		"wheel",
-		(event) => {
-			if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) tunda();
-		},
-		{ passive: true },
-	);
-	artisPanggung.addEventListener("focusin", (event) => {
-		if (fokusTerlihat(event.target)) jedaFokus = true;
-	});
-	artisPanggung.addEventListener("focusout", () => {
-		jedaFokus = false;
-	});
-	artisItem.forEach((el) => {
-		const gambar = el.querySelector("img");
-		if (gambar && !gambar.complete) gambar.addEventListener("load", ukur);
-	});
+
+	if ("IntersectionObserver" in window) {
+		const venueObserver = new IntersectionObserver(
+			([entry]) => {
+				if (!entry.isIntersecting) return;
+				venueObserver.disconnect();
+				void tampilkanVenue();
+			},
+			{ rootMargin: "500px 0px" },
+		);
+		venueObserver.observe(artisPanggung);
+	} else {
+		void tampilkanVenue();
+	}
 }
 
 const komposit = [...document.querySelectorAll<HTMLElement>(".sw-komposit")];
@@ -635,5 +695,3 @@ if (angka && !reduceMotion && "IntersectionObserver" in window) {
 }
 
 siap = true;
-
-export {};

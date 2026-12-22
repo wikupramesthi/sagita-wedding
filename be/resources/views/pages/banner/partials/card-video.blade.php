@@ -3,7 +3,9 @@
         @if ($thumb = $item->videoThumb())
         <img src="{{ $thumb }}" alt="{{ $item->nama }}" loading="lazy">
         @else
-        <span class="media-thumb--nothumb"><i class="bx bx-video-recording"></i></span>
+        <span class="media-thumb--nothumb">
+            <i class="bx bx-video-recording fs-4 text-muted"></i>
+        </span>
         @endif
         <a href="javascript:void(0)" class="media-play" data-embed="{{ $item->videoEmbedUrl() }}" data-title="{{ $item->nama }}">
             <span class="play-circle"><i class="bi bi-play-fill"></i></span>

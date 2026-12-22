@@ -9,10 +9,60 @@ const { lang, t } = Astro.locals;
 const isID = lang === "id";
 const pageCopy = await optionalCmsPage("about").catch(() => null);
 const homeData = await getPageBatch("home").catch(() => null);
+const venueData = await getPageBatch("venues").catch(() => null);
 const testimonials =
 	homeData?.weddingContentReady === true && Array.isArray(homeData.testimonials)
 		? (homeData.testimonials as TestimonialItem[]).slice(0, 10)
 		: [];
+interface AboutVenue {
+	name: string;
+	image: string;
+	location: string;
+}
+const venuePool: AboutVenue[] = Array.isArray(venueData?.venues)
+	? venueData.venues.flatMap((value: unknown): AboutVenue[] => {
+			if (!value || typeof value !== "object") return [];
+			const venue = value as Record<string, unknown>;
+			const name = typeof venue.name === "string" ? venue.name.trim() : "";
+			const image =
+				typeof venue.image === "string" &&
+				/^(https?:\/\/|\/(?!\/))/i.test(venue.image)
+					? venue.image
+					: "";
+			if (!name || !image) return [];
+			const city = typeof venue.city === "string" ? venue.city.trim() : "";
+			const address =
+				typeof venue.address === "string" ? venue.address.trim() : "";
+			const addressParts = address
+				.split(",")
+				.map((part) => part.trim())
+				.filter(Boolean);
+			const addressLocation =
+				addressParts.length > 1
+					? addressParts[addressParts.length - 2]
+					: (addressParts[0] ?? "");
+			return [
+				{
+					name,
+					image,
+					location:
+						city || addressLocation.replace(/^Kota Bks$/i, "Kota Bekasi"),
+				},
+			];
+		})
+	: [];
+for (let index = venuePool.length - 1; index > 0; index -= 1) {
+	const randomIndex = Math.floor(Math.random() * (index + 1));
+	[venuePool[index], venuePool[randomIndex]] = [
+		venuePool[randomIndex],
+		venuePool[index],
+	];
+}
+const featuredVenues = venuePool.slice(0, 20);
+const venueCards = [
+	...featuredVenues.map((venue) => ({ ...venue, duplicate: false })),
+	...featuredVenues.map((venue) => ({ ...venue, duplicate: true })),
+];
 const title = firstString(
 	pageCopy?.title,
 	isID ? "Tentang Sagita Wedding Planner" : "About Sagita Wedding Planner",
@@ -283,6 +333,107 @@ const bookingGuide = isID
 		font-size: 0.82rem;
 	}
 
+	.about-venues {
+		position: relative;
+		overflow: hidden;
+		padding-block: clamp(4rem, 7vw, 6rem);
+		background:
+			radial-gradient(ellipse 60% 55% at 50% 0, #fce9ed 0, transparent 76%),
+			#fffafa;
+	}
+
+	.about-venues__heading {
+		display: grid;
+		justify-items: center;
+		gap: 1rem;
+		margin: 0 auto 2.5rem;
+		padding-inline: 1rem;
+		text-align: center;
+	}
+
+	.about-venues__eyebrow {
+		border: 1px solid #f2d9df;
+		border-radius: 999px;
+		padding: 0.45rem 1rem;
+		background: rgba(255, 255, 255, 0.85);
+		color: #9f2541;
+		font-size: 0.72rem;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+	}
+
+	.about-venues__title {
+		font-size: clamp(2.1rem, 4.5vw, 3.5rem);
+		line-height: 1.08;
+		text-wrap: balance;
+	}
+
+	.about-venues__title em {
+		color: #e02a49;
+		font-weight: 400;
+	}
+
+	.about-venues__description {
+		max-width: 42rem;
+		color: var(--color-stone-warm);
+		line-height: 1.65;
+	}
+
+	.about-venues__track {
+		display: flex;
+		gap: 1rem;
+		overflow-x: auto;
+		padding: 0.5rem max(1.25rem, calc((100vw - 80rem) / 2)) 1.5rem;
+		perspective: 1000px;
+		scrollbar-width: none;
+		-webkit-overflow-scrolling: touch;
+	}
+
+	.about-venues__track::-webkit-scrollbar {
+		display: none;
+	}
+
+	.about-venues__item {
+		position: relative;
+		flex: 0 0 clamp(190px, 21vw, 260px);
+		overflow: hidden;
+		aspect-ratio: 3 / 4;
+		border: 1px solid rgba(255, 255, 255, 0.75);
+		border-radius: 1.15rem;
+		background: #eadfe0;
+		box-shadow: 0 16px 32px -22px rgba(65, 32, 42, 0.55);
+		transform-style: preserve-3d;
+	}
+
+	.about-venues__item img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.about-venues__item figcaption {
+		position: absolute;
+		inset: auto 0 0;
+		display: grid;
+		gap: 0.35rem;
+		padding: 2.5rem 1rem 1rem;
+		background: linear-gradient(transparent, rgba(20, 15, 17, 0.82));
+		color: white;
+	}
+
+	.about-venues__location {
+		font-size: 0.62rem;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	.about-venues__name {
+		font-family: var(--font-display);
+		font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+		line-height: 1.08;
+	}
+
 	@media (max-width: 1100px) {
 		.booking-guide__steps {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -292,6 +443,15 @@ const bookingGuide = isID
 	@media (max-width: 640px) {
 		.booking-guide__steps {
 			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.about-venues__heading {
+			margin-bottom: 1.75rem;
+		}
+
+		.about-venues__item {
+			flex-basis: 72vw;
+			max-width: 250px;
 		}
 	}
 </style>
@@ -403,6 +563,71 @@ const bookingGuide = isID
 			</div>
 		</section>
 
+		{
+			featuredVenues.length > 0 && (
+				<section
+					class="about-venues"
+					aria-labelledby="about-venues-title"
+				>
+					<div class="about-venues__heading">
+						<p class="about-venues__eyebrow">
+							{isID ? "Pilihan venue pernikahan" : "Our wedding venue collection"}
+						</p>
+						<h2
+							id="about-venues-title"
+							class="about-venues__title font-display text-sage-900"
+						>
+							{isID ? "Temukan " : "Find a "}
+							<em>{isID ? "venue" : "venue"}</em>
+							{isID ? " untuk hari istimewa" : " for your special day"}
+						</h2>
+						<p class="about-venues__description">
+							{isID
+								? "Jelajahi pilihan venue dengan suasana dan lokasi yang sesuai dengan konsep perayaan Anda."
+								: "Explore venues with settings and locations to match the celebration you have in mind."}
+						</p>
+					</div>
+					<ul
+						class="about-venues__track"
+						aria-label={isID
+							? "Pilihan venue pernikahan"
+							: "Wedding venue collection"}
+					>
+						{venueCards.map((venue) => (
+							<li
+								class="about-venues__item"
+								aria-hidden={venue.duplicate ? "true" : undefined}
+							>
+								<figure class="h-full">
+									<img
+										src={venue.image}
+										alt={venue.duplicate
+											? ""
+											: isID
+												? `Venue pernikahan ${venue.name}`
+												: `${venue.name} wedding venue`}
+										width="480"
+										height="640"
+										loading="lazy"
+										decoding="async"
+									/>
+									<figcaption>
+										<span class="about-venues__location">
+											{venue.location ||
+												(isID
+													? "Lokasi belum dicantumkan"
+													: "Location not listed")}
+										</span>
+										<strong class="about-venues__name">{venue.name}</strong>
+									</figcaption>
+								</figure>
+							</li>
+						))}
+					</ul>
+				</section>
+			)
+		}
+
 		<section class="py-14 lg:py-20">
 			<div class="site-container mx-auto">
 				<div class="reveal mb-10 text-center">
@@ -497,4 +722,8 @@ const bookingGuide = isID
 
 <script>
 	import "../lib/browser/pages/home";
+	import { initInfiniteCarousel } from "../lib/browser/infiniteCarousel";
+
+	const venueTrack = document.querySelector<HTMLElement>(".about-venues__track");
+	if (venueTrack) initInfiniteCarousel(venueTrack, venueTrack);
 </script>
