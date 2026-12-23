@@ -196,11 +196,11 @@
                                 @enderror
                             </div>
                             <div class="col-md-6">
-                                <label for="google_analytics_id" class="form-label fw-semibold">ID Google Analytics</label>
+                                <label for="google_analytics_id" class="form-label fw-semibold">ID Google Analytics / Tag Manager</label>
                                 <input type="text" name="google_analytics_id" id="google_analytics_id"
                                     class="form-control @error('google_analytics_id') is-invalid @enderror"
                                     value="{{ old('google_analytics_id', $identitas->google_analytics_id) }}"
-                                    placeholder="G-XXXXXXXXXX">
+                                    placeholder="G-XXXXXXXXXX atau GTM-XXXXXXXX">
                                 @error('google_analytics_id')
                                 <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
@@ -370,8 +370,8 @@
                                     </svg>
                                 </span>
                                 <div>
-                                    <strong>ID GA4</strong>
-                                    <span>Format <code>G-XXXXXXXXXX</code> — dapat ditemukan di Google Analytics &gt; Admin &gt; Aliran Data.</span>
+                                    <strong>ID Analytics / Tag Manager</strong>
+                                    <span>Format <code>G-XXXXXXXXXX</code> (GA4) atau <code>GTM-XXXXXXXX</code> (Tag Manager).</span>
                                 </div>
                             </li>
                         </ul>

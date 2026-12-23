@@ -1,3 +1,4 @@
+import { JSDOM } from "jsdom";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { logger } from "../src/lib/utils/logger.js";
@@ -41,6 +42,7 @@ vi.mock("../src/lib/services/siteIdentityService.js", () => ({
 		facebookHref: "",
 		youtubeHref: "",
 		tiktokHref: "",
+		gaId: "GTM-M38Z355M",
 		logoUrl: "https://example.test/sagita-logo.webp",
 		logoWhiteUrl: "/img/logo-white.webp",
 	}),
@@ -392,6 +394,43 @@ describe("security headers", () => {
 		expect(grab(a.headers["content-security-policy"])).not.toBe(
 			grab(b.headers["content-security-policy"]),
 		);
+	});
+});
+
+describe("Google Tag Manager", () => {
+	it("memuat satu tag GTM setelah persetujuan analitik", async () => {
+		const res = await request(app).get("/");
+		const dom = new JSDOM(res.text, {
+			url: "https://example.test/",
+			runScripts: "outside-only",
+		});
+		const { document } = dom.window;
+		const consentScript = Array.from(
+			document.querySelectorAll("script[nonce]"),
+		).find((script) => script.textContent?.includes("sagita_analytics"));
+
+		expect(consentScript).toBeDefined();
+		dom.window.eval(consentScript?.textContent ?? "");
+		expect(
+			document.querySelectorAll(
+				'head script[src*="googletagmanager.com"]',
+			),
+		).toHaveLength(0);
+
+		const accept = document.querySelector<HTMLButtonElement>(
+			'[data-analytics-consent="granted"]',
+		);
+		accept?.click();
+		accept?.click();
+
+		const tags = document.querySelectorAll<HTMLScriptElement>(
+			'head script[src*="googletagmanager.com"]',
+		);
+		expect(tags).toHaveLength(1);
+		expect(tags[0].src).toBe(
+			"https://www.googletagmanager.com/gtm.js?id=GTM-M38Z355M",
+		);
+		dom.window.close();
 	});
 });
 

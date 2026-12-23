@@ -28,7 +28,7 @@ const FALLBACK: SiteIdentity = {
 	metaTitle: "",
 	metaDescription: "",
 	metaKeywords: "",
-	gaId: "",
+	gaId: "GTM-M38Z355M",
 	siteVerification: "",
 	logoUrl: "/img/logo.WebP",
 	logoWhiteUrl: "/img/logo.WebP",
@@ -106,7 +106,7 @@ export function normalizeIdentity(
 		metaTitle: text(api.meta_title),
 		metaDescription: text(api.meta_description),
 		metaKeywords: text(api.meta_keywords),
-		gaId: analyticsId(api.google_analytics_id),
+		gaId: analyticsId(api.google_analytics_id) || fallback.gaId,
 		siteVerification: siteVerification(api.google_site_verification),
 		logoUrl,
 		logoWhiteUrl: text(
