@@ -145,7 +145,13 @@ function gzipResponse(req, res) {
 		);
 	};
 
-	handler(req, res);
+	try {
+		handler(req, res);
+	} catch (error) {
+		console.error("Error handling request:", error);
+		res.writeHead(500, { "Content-Type": "text/html" });
+		res.end("<html><body><h1>500 Internal Server Error</h1><p>An error occurred while processing your request.</p></body></html>");
+	}
 }
 
 const port = Number(process.env.PORT ?? options.port ?? 8080);

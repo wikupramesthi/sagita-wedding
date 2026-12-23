@@ -87,9 +87,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
 	const isApi = pathname.startsWith("/api/");
 	const isIndexablePage = !isApi && !pathname.startsWith("/_");
 	if (hasLangParam && langParam === DEFAULT_LOCALE && isIndexablePage) {
-		const redirectUrl = new URL(url);
-		redirectUrl.searchParams.delete("lang");
-		return Response.redirect(redirectUrl.toString(), 302);
+		// Lang parameter used directly - no redirect needed
+		// Previously caused TypeError: immutable in Node.js v22
+		// Locale is used from query param, not stored in cookie
 	}
 	let apiLimit: RateLimitResult | null = null;
 	if (isApi) {

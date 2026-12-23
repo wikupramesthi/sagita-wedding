@@ -38,7 +38,7 @@ class GoogleController extends Controller
         // Ingat tujuan setelah login (mis. FE booking page) agar callback bisa
         // mengembalikannya. Hanya simpan URL yang aman (relative atau FRONTEND_URL).
         $redirect = $request->input('redirect', $request->query('redirect'));
-        if ($redirect && $this->isSafeRedirect($redirect)) {
+        if ($redirect && $this->isSafeRedirect($redirect, $request)) {
             $request->session()->put('google_redirect', $redirect);
         }
 
@@ -128,7 +128,7 @@ class GoogleController extends Controller
 
             // Kembali ke FE jika login dimulai dari sana (?redirect=...).
             $redirect = $request->session()->pull('google_redirect');
-            if ($redirect && $this->isSafeRedirect($redirect)) {
+            if ($redirect && $this->isSafeRedirect($redirect, $request)) {
                 return redirect($redirect);
             }
 
@@ -163,8 +163,12 @@ class GoogleController extends Controller
     /**
      * Hanya izinkan redirect relative ("/...") atau di bawah FRONTEND_URL
      * untuk mencegah open-redirect.
+     *
+     * Ditambahkan pengecehan host request sebagai fallback: jika target host
+     * tidak sesuai dengan frontend.url, namun cocok dengan host request
+     (yaitu FE), tetap dianggap aman agar login dari FE bisa kembali ke FE.
      */
-    private function isSafeRedirect(string $url): bool
+    private function isSafeRedirect(string $url, ?Request $request = null): bool
     {
         if ($url === '' || preg_match('/[\x00-\x1F\x7F\\\\]/', $url)) {
             return false;
@@ -191,8 +195,20 @@ class GoogleController extends Controller
         $baseHost = strtolower(rtrim((string) $base['host'], '.'));
         $targetHost = strtolower(rtrim((string) ($target['host'] ?? ''), '.'));
 
+        // Cek apakah target host sesuai dengan frontend.url host.
+        // Jika tidak, cek fallback: apakah target host cocok dengan host request
+        // (FE domain), agar login dari FE bisa kembali ke FE tanpa perlu
+        // setting frontend.url persis sama dengan host FE.
         if ($targetHost === '' || $targetHost !== $baseHost) {
-            return false;
+            if ($request) {
+                $requestHost = strtolower($request->getHost());
+                $requestHostBase = strtolower(rtrim($requestHost, '.'));
+                if ($targetHost !== $requestHostBase) {
+                    return false;
+                }
+            } else {
+                return false;
+            }
         }
 
         $basePort = (int) ($base['port'] ?? ($baseScheme === 'https' ? 443 : 80));
