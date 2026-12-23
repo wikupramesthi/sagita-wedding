@@ -1425,6 +1425,7 @@ html[data-a11y-motion="true"] .cursor-trail {
 	}
 
 	.accessibility-trigger {
+		display: none;
 		min-height: 52px;
 		padding: 0 15px;
 	}
