@@ -14,7 +14,7 @@
   </svg>
 
   <div class="logo-row">
-    <img class="error-brand-logo" src="{{ asset('img/logo.WebP') }}" alt="Sagita Wedding Planner">
+    <img class="error-brand-logo" src="{{ asset('img/logo.webp') }}" alt="Sagita Wedding Planner">
   </div>
 
   <div class="stage">

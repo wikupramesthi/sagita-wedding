@@ -1,6 +1,8 @@
 import type { APIRoute } from "astro";
 import { env } from "../lib/config/env.js";
+import apiRequest, { apiEnvelopeRaw } from "../lib/services/apiClient.js";
 import {
+	type BatchPage,
 	getPageBatch,
 	getPageContentUpdatedAt,
 } from "../lib/services/batchService.js";
@@ -8,7 +10,14 @@ import { toApiError } from "../lib/utils/errors.js";
 import { logger } from "../lib/utils/logger.js";
 import { cleanSlugLoose } from "../lib/utils/validate.js";
 
-const STATIC_URLS = [
+interface StaticUrl {
+	path: string;
+	changefreq: string;
+	priority: string;
+	batchPage?: BatchPage;
+}
+
+const STATIC_URLS: StaticUrl[] = [
 	{ path: "/", changefreq: "daily", priority: "1.0", batchPage: "home" },
 	{
 		path: "/about",
@@ -119,6 +128,47 @@ function urlEntry(
 	return lines.join("\n");
 }
 
+function toArray(value: unknown): unknown[] {
+	if (Array.isArray(value)) return value;
+	if (
+		value &&
+		typeof value === "object" &&
+		Array.isArray((value as { data?: unknown }).data)
+	) {
+		return (value as { data: unknown[] }).data;
+	}
+	return [];
+}
+
+async function fetchDynamicEndpoint(endpoint: string): Promise<{
+	items: unknown[];
+	lastPage: number;
+}> {
+	// Prefer apiEnvelopeRaw (has meta for pagination). Fall back to default apiRequest
+	// for test mocks / older call sites.
+	if (typeof apiEnvelopeRaw === "function") {
+		const result = await apiEnvelopeRaw(endpoint);
+		const body = result?.body as
+			| { data?: unknown; meta?: { last_page?: unknown } }
+			| null
+			| undefined;
+		return {
+			items: toArray(body),
+			lastPage: Math.min(Number(body?.meta?.last_page) || 1, 50),
+		};
+	}
+
+	const raw = await (apiRequest as (e: string) => Promise<unknown>)(endpoint);
+	const obj =
+		raw && typeof raw === "object" && !Array.isArray(raw)
+			? (raw as { data?: unknown; meta?: { last_page?: unknown } })
+			: null;
+	return {
+		items: toArray(raw),
+		lastPage: Math.min(Number(obj?.meta?.last_page) || 1, 50),
+	};
+}
+
 async function buildSitemap(base: string): Promise<string> {
 	const seen = new Set<string>();
 	const entries: string[] = [];
@@ -135,9 +185,15 @@ async function buildSitemap(base: string): Promise<string> {
 	};
 
 	for (const s of STATIC_URLS) {
-		await getPageBatch(s.batchPage!);
-		const updatedAt = getPageContentUpdatedAt(s.batchPage!);
-		const lastmod = updatedAt ? parseLastmod(updatedAt, "") : undefined;
+		let lastmod: string | undefined;
+		if (s.batchPage) {
+			await getPageBatch(s.batchPage);
+			const updatedAt =
+				typeof getPageContentUpdatedAt === "function"
+					? getPageContentUpdatedAt(s.batchPage)
+					: null;
+			if (updatedAt) lastmod = parseLastmod(updatedAt, "");
+		}
 		push(s.path, s.changefreq, s.priority, lastmod);
 	}
 
@@ -149,12 +205,11 @@ async function buildSitemap(base: string): Promise<string> {
 
 			while (page <= lastPage && page <= 50) {
 				const separator = src.endpoint.includes("?") ? "&" : "?";
-				const data = await apiRequest(
-					`${src.endpoint}${separator}page=${page}`,
-				);
-				const pageItems = Array.isArray(data) ? data : data?.data || [];
+				const endpoint = `${src.endpoint}${separator}page=${page}`;
+				const { items: pageItems, lastPage: lp } =
+					await fetchDynamicEndpoint(endpoint);
 				items.push(...pageItems);
-				lastPage = Math.min(Number(data?.meta?.last_page) || 1, 50);
+				lastPage = lp;
 				page += 1;
 			}
 
@@ -221,7 +276,7 @@ export const GET: APIRoute = async ({ locals }) => {
 		});
 		try {
 			return new Response(fallbackSitemap(base), { headers: XML_HEADERS });
-		} catch {
+		} catch (_fallbackError) {
 			return new Response("Sitemap unavailable", {
 				status: 500,
 				headers: { "Content-Type": "text/plain; charset=utf-8" },

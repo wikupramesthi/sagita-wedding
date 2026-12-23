@@ -311,7 +311,7 @@
                 ? (Str::startsWith($event->gambar, 'http')
                     ? $event->gambar
                     : asset('storage/' . $event->gambar))
-                : asset('dist/assets/images/event-placeholder.jpg') }}"
+                : asset('img/event-fallback.svg') }}"
                     alt="{{ $event->judul }}"
                     loading="lazy"
                     style="height:120px;width:100%;object-fit:cover">

@@ -5,7 +5,7 @@
         {{-- Sidenav Header --}}
         <div class="sidenav-header">
             <a href="{{ route('dashboard.index') }}" class="navbar-brand m-0 d-flex align-items-center sidebar-brand">
-                <img src="{{ asset('img/logo.WebP') }}" alt="Sagita Wedding" class="sidebar-brand__mark">
+                <img src="{{ asset('img/logo.webp') }}" alt="Sagita Wedding" class="sidebar-brand__mark">
             </a>
 
             <div class="sidebar-toggler x">
@@ -28,7 +28,7 @@
             $sidebarAvatarExists = $sidebarAvatar && !$sidebarAvatarIsRemote && \Illuminate\Support\Facades\Storage::disk('public')->exists($sidebarAvatar);
             $sidebarAvatarUrl = $sidebarAvatarIsRemote
                 ? $sidebarAvatar
-                : ($sidebarAvatarExists ? asset('storage/' . $sidebarAvatar) : asset('dist/assets/images/avatar.jpg'));
+                : ($sidebarAvatarExists ? asset('storage/' . $sidebarAvatar) : asset('img/logo.webp'));
             $sidebarOtherGroupPermissions = [
                 'articles.index',
                 'testimonial.index',
@@ -242,7 +242,7 @@
                     src="{{ $sidebarAvatarUrl }}"
                     alt="{{ $sidebarName }}"
                     class="sidebar-footer__avatar"
-                    onerror="this.onerror=null;this.src='{{ asset('dist/assets/images/avatar.jpg') }}'">
+                    onerror="this.onerror=null;this.src='{{ asset('img/logo.webp') }}'">
                 <div class="sidebar-footer__identity">
                     <strong title="{{ $sidebarName }}">{{ $sidebarName }}</strong>
                     <small title="{{ $sidebarRole }}">{{ $sidebarRole }}</small>

@@ -25,7 +25,7 @@
 	"formatter": {
 		"enabled": true,
 		"indentStyle": "tab",
-		"lineEnding": "crlf",
+		"lineEnding": "lf",
 		"lineWidth": 80
 	},
 	"css": {

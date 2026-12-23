@@ -113,7 +113,7 @@
                     $avatarExists = $avatar && !$avatarIsRemote && \Illuminate\Support\Facades\Storage::disk('public')->exists($avatar);
                     $avatarUrl = $avatarIsRemote
                         ? $avatar
-                        : ($avatarExists ? asset('storage/' . $avatar) : asset('dist/assets/images/avatar.jpg'));
+                        : ($avatarExists ? asset('storage/' . $avatar) : asset('img/logo.webp'));
                 @endphp
                 <div class="dropdown user-dropdown">
                     <a href="#" data-bs-toggle="dropdown" aria-expanded="false" id="userDropdown" class="d-flex align-items-center text-decoration-none">
@@ -122,7 +122,7 @@
                                 <div class="avatar avatar-md">
                                     <img src="{{ $avatarUrl }}"
                                         alt="{{ auth()->user()->name }}" class="img-thumbnail rounded-circle"
-                                        onerror="this.onerror=null;this.src='{{ asset('dist/assets/images/avatar.jpg') }}'">
+                                        onerror="this.onerror=null;this.src='{{ asset('img/logo.webp') }}'">
                                 </div>
                             </div>
                             <div class="user-name text-start">

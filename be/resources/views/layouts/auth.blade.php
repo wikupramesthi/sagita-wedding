@@ -20,7 +20,7 @@
         content="Masuk ke akun Sagita Wedding Planner untuk melanjutkan persiapan hari istimewa Anda.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Sagita Wedding Planner">
-    <meta property="og:image" content="{{ asset('img/logo.WebP') }}">
+    <meta property="og:image" content="{{ asset('img/logo.webp') }}">
 
     <link rel="shortcut icon" href="{{ asset('img/fav.png') }}" type="image/x-icon">
     <link rel="stylesheet" href="{{ asset('dist/assets/compiled/css/auth.css') }}">

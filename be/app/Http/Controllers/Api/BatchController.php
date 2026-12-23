@@ -49,7 +49,6 @@ class BatchController extends Controller
                 'package-detail' => $this->packageDetail($request),
                 'vendors' => $this->vendorsPage(),
                 'events' => $this->eventsPage($request),
-                'gallery' => $this->gallery(),
                 'contact' => $this->contactPage(),
                 'faq' => $this->faqPage(),
                 'page-detail' => $this->pageDetail($request),
@@ -310,19 +309,6 @@ class BatchController extends Controller
         );
     }
 
-    private function gallery(): array
-    {
-        $request = Request::create('/api/banners', 'GET', ['kategori' => 'galeri']);
-        $banners = $this->data(app(BannerController::class)->index($request), 'banners') ?? [];
-
-        return [
-            'gallery' => array_values(array_filter(
-                $banners,
-                fn ($banner) => ! empty($banner['gambar'])
-                    && ! str_contains((string) $banner['gambar'], 'default.png'),
-            )),
-        ];
-    }
 
     private function contactPage(): array
     {

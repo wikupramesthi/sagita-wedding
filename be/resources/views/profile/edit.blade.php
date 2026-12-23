@@ -39,7 +39,7 @@
                         ? (Str::startsWith(Auth::user()->avatar, 'http')
                             ? Auth::user()->avatar
                             : asset('storage/' . Auth::user()->avatar))
-                        : asset('dist/assets/compiled/jpg/avatar.jpg') }}"
+                        : asset('dist/assets/images/avatar.jpg') }}"
                     alt="{{ auth()->user()->name }}" class="rounded-circle border border-3 border-light shadow-sm"
                     style="width: 100px; height: 100px; object-fit: cover;">
 

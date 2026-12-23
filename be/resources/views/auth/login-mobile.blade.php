@@ -7,7 +7,7 @@
 
         {{-- Logo --}}
         <div class="text-center mt-3 mb-1">
-            <img src="{{ asset('img/logo.WebP') }}"
+            <img src="{{ asset('img/logo.webp') }}"
                 alt="Sagita Wedding Planner"
                 style="height: 44px; width: auto; object-fit: contain;">
         </div>

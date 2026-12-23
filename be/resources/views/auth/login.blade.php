@@ -3,7 +3,7 @@
 @section('content')
 
     <div class="logo-row">
-        <img class="login-brand-logo" src="{{ asset('img/logo.WebP') }}" alt="Sagita Wedding Planner">
+        <img class="login-brand-logo" src="{{ asset('img/logo.webp') }}" alt="Sagita Wedding Planner">
     </div>
 
     <div class="layout">

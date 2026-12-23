@@ -48,7 +48,7 @@
                 @php
                     $img = $event->gambar
                         ? (Str::startsWith($event->gambar, 'http') ? $event->gambar : asset('storage/' . $event->gambar))
-                        : asset('dist/assets/images/event-placeholder.jpg');
+                        : asset('img/event-fallback.svg');
                 @endphp
                 <a href="{{ route('events.show', $event->uuid) }}" class="app-card overflow-hidden text-decoration-none text-dark d-block">
                     <img src="{{ $img }}" alt="{{ $event->judul }}" loading="lazy" decoding="async"
